@@ -1,0 +1,72 @@
+﻿services:
+  mongo:
+    image: mongo:7
+    container_name: mongo-paiement
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: start-dev
+    ports:
+      - "8090:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+
+  eureka-server:
+    build: ./Backend/eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  paiement-service:
+    build: ./Backend/paiement-service
+    container_name: paiement-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - mongo
+      - rabbitmq
+      - eureka-server
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: paiement-service
+      SPRING_MONGODB_URI: mongodb://mongo:27017
+      SPRING_MONGODB_DATABASE: paiement_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+
+  api-gateway:
+    build: ./Backend/api-gateway
+    container_name: api-gateway
+    ports:
+      - "8096:8096"
+    depends_on:
+      - eureka-server
+      - keycloak
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/foodexpress/protocol/openid-connect/certs
+
+volumes:
+
+
+
+
+  mongo_data:
