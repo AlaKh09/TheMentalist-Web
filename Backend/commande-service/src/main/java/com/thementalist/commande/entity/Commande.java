@@ -1,0 +1,58 @@
+package com.thementalist.commande.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "commande")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Commande {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** Identifiant du client (service Utilisateur) : pas de clé étrangère. */
+    @Column(nullable = false)
+    private Long clientId;
+
+    /** Identifiant du restaurant (service Restaurant) : pas de clé étrangère. */
+    @Column(nullable = false)
+    private Long restaurantId;
+
+    @Column(nullable = false)
+    private String adresseLivraison;
+
+    @Column(nullable = false)
+    private Double montantTotal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ModePaiement modePaiement;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StatutCommande statut;
+
+    @Column(nullable = false)
+    private LocalDateTime dateCreation;
+
+    private LocalDateTime dateLivraison;
+
+    /** Composition : les lignes appartiennent à la commande. */
+    @OneToMany(mappedBy = "commande", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<LigneCommande> lignes = new ArrayList<>();
+
+    public void ajouterLigne(LigneCommande ligne) {
+        ligne.setCommande(this);
+        lignes.add(ligne);
+    }
+}
