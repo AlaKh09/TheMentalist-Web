@@ -33,7 +33,7 @@ public class SecurityConfig {
                                 "/v3/api-docs", "/v3/api-docs/**",
                                 "/paiement-service/v3/api-docs",
                                 "/paiement-service/v3/api-docs/**",
-                                "/actuator/health").permitAll()
+                                "/actuator/health", "/actuator/info").permitAll()
                         .pathMatchers(HttpMethod.DELETE, "/api/paiements/**").hasRole("ADMIN")
                         .pathMatchers("/api/paiements/**").hasAnyRole("ADMIN", "CLIENT")
                         .anyExchange().authenticated()
