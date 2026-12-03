@@ -1,0 +1,28 @@
+
+services:
+
+  # =========================
+  # MySQL
+  # =========================
+  mysql:
+    image: mysql:8.4
+    container_name: commande-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: commande_db
+      MYSQL_USER: commande
+      MYSQL_PASSWORD: commande
+    ports:
+      - "3306:3306"
+    volumes:
+      - commande  _mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  paiement_mongodb_data:
+  paiement_mysql_data:
