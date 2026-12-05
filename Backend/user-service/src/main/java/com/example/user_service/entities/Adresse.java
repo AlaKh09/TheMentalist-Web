@@ -16,7 +16,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "adresses")
+@Table(name = "adresse")
 
 
 public class Adresse{
@@ -25,10 +25,11 @@ public class Adresse{
     private Long idadr;
     private String Rue;
     private String Ville;
+    @Column(name = "`lienMaps`")
     private String LienMaps;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "iduser", nullable = false)
+    @JoinColumn(name = "utilisateur_id", nullable = false)
     private User user;
 
 
