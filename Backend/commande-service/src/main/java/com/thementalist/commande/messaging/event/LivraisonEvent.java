@@ -1,4 +1,10 @@
 package com.thementalist.commande.messaging.event;
 
-public record LivraisonEvent() {
+/** Reçu du service Livraison (routing keys livraison.demarree / livraison.terminee). */
+public record LivraisonEvent(
+        Long livraisonId,
+        Long commandeId,
+        Long livreurId,
+        String statut
+) {
 }

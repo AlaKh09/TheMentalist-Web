@@ -12,9 +12,11 @@ import com.thementalist.commande.exception.CommandeInvalideException;
 import com.thementalist.commande.exception.RessourceIntrouvableException;
 import com.thementalist.commande.exception.ServiceIndisponibleException;
 import com.thementalist.commande.exception.TransitionInvalideException;
+import com.thementalist.commande.messaging.CommandeEventPublisher;
 import com.thementalist.commande.repository.AnnulationCommandeRepository;
 import com.thementalist.commande.repository.CommandeRepository;
 import feign.FeignException;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,8 @@ public class CommandeService {
     private final AnnulationCommandeRepository annulationRepository;
     private final UtilisateurClient utilisateurClient;
     private final ProduitVerifier produitVerifier;
+    /** Absent si foodexpress.rabbitmq.enabled=false. */
+    private final ObjectProvider<CommandeEventPublisher> eventPublisher;
     private final boolean verifierClient;
 
     public CommandeService(
@@ -36,12 +40,14 @@ public class CommandeService {
             AnnulationCommandeRepository annulationRepository,
             UtilisateurClient utilisateurClient,
             ProduitVerifier produitVerifier,
+            ObjectProvider<CommandeEventPublisher> eventPublisher,
             @Value("${foodexpress.verifier-client:false}") boolean verifierClient
     ) {
         this.commandeRepository = commandeRepository;
         this.annulationRepository = annulationRepository;
         this.utilisateurClient = utilisateurClient;
         this.produitVerifier = produitVerifier;
+        this.eventPublisher = eventPublisher;
         this.verifierClient = verifierClient;
     }
 
@@ -76,7 +82,16 @@ public class CommandeService {
         if (commande.getModePaiement() == ModePaiement.ESPECES) {
             commande.setStatut(StatutCommande.CONFIRMEE);
         }
-        return CommandeResponse.from(commandeRepository.save(commande));
+        Commande enregistree = commandeRepository.save(commande);
+
+        // Envoyés après le commit de la transaction
+        eventPublisher.ifAvailable(publisher -> {
+            publisher.publierCreee(enregistree);
+            if (enregistree.getStatut() == StatutCommande.CONFIRMEE) {
+                publisher.publierConfirmee(enregistree);
+            }
+        });
+        return CommandeResponse.from(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -113,7 +128,11 @@ public class CommandeService {
         if (nouveauStatut == StatutCommande.LIVREE) {
             commande.setDateLivraison(LocalDateTime.now());
         }
-        return CommandeResponse.from(commandeRepository.save(commande));
+        Commande enregistree = commandeRepository.save(commande);
+        if (nouveauStatut == StatutCommande.CONFIRMEE) {
+            eventPublisher.ifAvailable(publisher -> publisher.publierConfirmee(enregistree));
+        }
+        return CommandeResponse.from(enregistree);
     }
 
     public void supprimer(Long id) {

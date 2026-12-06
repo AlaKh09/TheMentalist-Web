@@ -1,4 +1,11 @@
 package com.thementalist.commande.messaging.event;
 
-public record PaiementEvent() {
+/** Reçu du service Paiement (routing keys paiement.accepte / paiement.refuse). */
+public record PaiementEvent(
+        String paiementId,
+        Long commandeId,
+        Double montant,
+        String statut,
+        String motif
+) {
 }

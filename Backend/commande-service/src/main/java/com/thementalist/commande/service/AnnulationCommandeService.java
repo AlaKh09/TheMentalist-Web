@@ -7,8 +7,10 @@ import com.thementalist.commande.entity.Commande;
 import com.thementalist.commande.entity.StatutCommande;
 import com.thementalist.commande.exception.RessourceIntrouvableException;
 import com.thementalist.commande.exception.TransitionInvalideException;
+import com.thementalist.commande.messaging.CommandeEventPublisher;
 import com.thementalist.commande.repository.AnnulationCommandeRepository;
 import com.thementalist.commande.repository.CommandeRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +22,19 @@ public class AnnulationCommandeService {
     private final CommandeService commandeService;
     private final CommandeRepository commandeRepository;
     private final AnnulationCommandeRepository annulationRepository;
+    /** Absent si foodexpress.rabbitmq.enabled=false. */
+    private final ObjectProvider<CommandeEventPublisher> eventPublisher;
 
     public AnnulationCommandeService(
             CommandeService commandeService,
             CommandeRepository commandeRepository,
-            AnnulationCommandeRepository annulationRepository
+            AnnulationCommandeRepository annulationRepository,
+            ObjectProvider<CommandeEventPublisher> eventPublisher
     ) {
         this.commandeService = commandeService;
         this.commandeRepository = commandeRepository;
         this.annulationRepository = annulationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +60,9 @@ public class AnnulationCommandeService {
         }
         annulationRepository.save(new AnnulationCommande(commande, motif));
         commande.setStatut(StatutCommande.ANNULEE);
-        return CommandeResponse.from(commandeRepository.save(commande));
+        Commande enregistree = commandeRepository.save(commande);
+        eventPublisher.ifAvailable(publisher -> publisher.publierAnnulee(enregistree, motif));
+        return CommandeResponse.from(enregistree);
     }
 
     public AnnulationResponse modifierMotif(Long commandeId, String motif) {
