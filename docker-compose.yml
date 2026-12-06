@@ -64,9 +64,22 @@
       EUREKA_INSTANCE_HOSTNAME: api-gateway
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/foodexpress/protocol/openid-connect/certs
 
+  # Oracle du service commun Portefeuille (port 1522 : le 1521 est pris par un Oracle Windows)
+  oracle-portefeuille:
+    image: gvenzl/oracle-free:slim
+    ports:
+      - "1522:1521"
+    environment:
+      ORACLE_PASSWORD: oracle
+      APP_USER: portefeuille
+      APP_USER_PASSWORD: portefeuille
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+
 volumes:
 
 
 
 
   mongo_data:
+  oracle_data:
