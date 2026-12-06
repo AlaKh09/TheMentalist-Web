@@ -1,4 +1,4 @@
-
+# Optionnel : MySQL pour le profil mysql (utiliser alors le port 3307 dans application-mysql.properties)
 services:
 
   # =========================
@@ -14,9 +14,9 @@ services:
       MYSQL_USER: commande
       MYSQL_PASSWORD: commande
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
-      - commande  _mysql_data:/var/lib/mysql
+      - commande_mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s
@@ -24,5 +24,4 @@ services:
       retries: 10
 
 volumes:
-  paiement_mongodb_data:
-  paiement_mysql_data:
+  commande_mysql_data:

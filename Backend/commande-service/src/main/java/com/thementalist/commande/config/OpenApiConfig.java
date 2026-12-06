@@ -12,13 +12,15 @@ import java.util.List;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI CommandOpenApi() {
+    public OpenAPI commandeOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("FoodExpress - Paiement API")
-                        .description("CRUD des paiements et compensations")
+                        .title("FoodExpress - Commande API")
+                        .description("Gestion des commandes : CRUD, statut, annulation")
                         .version("1.0"))
-                // Swagger will call the Gateway, not port 8084
-                .servers(List.of(new Server().url("http://localhost:8096").description("API Gateway")));
+                .servers(List.of(
+                        new Server().url("http://localhost:8096").description("API Gateway"),
+                        new Server().url("http://localhost:8083").description("Direct (commande-service)")
+                ));
     }
 }

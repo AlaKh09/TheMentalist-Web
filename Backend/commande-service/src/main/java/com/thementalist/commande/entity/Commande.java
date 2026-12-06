@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,5 +56,15 @@ public class Commande {
     public void ajouterLigne(LigneCommande ligne) {
         ligne.setCommande(this);
         lignes.add(ligne);
+    }
+
+    /** Recalcule le montant total : somme de prixUnitaire * quantite. */
+    public void recalculerMontantTotal() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (LigneCommande ligne : lignes) {
+            total = total.add(BigDecimal.valueOf(ligne.getPrixUnitaire())
+                    .multiply(BigDecimal.valueOf(ligne.getQuantite())));
+        }
+        this.montantTotal = total.setScale(3, RoundingMode.HALF_UP).doubleValue();
     }
 }

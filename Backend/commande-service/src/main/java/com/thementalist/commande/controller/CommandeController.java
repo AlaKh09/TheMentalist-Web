@@ -1,6 +1,5 @@
 package com.thementalist.commande.controller;
 
-import com.thementalist.commande.dto.AnnulationRequest;
 import com.thementalist.commande.dto.CommandeRequest;
 import com.thementalist.commande.dto.CommandeResponse;
 import com.thementalist.commande.dto.StatutRequest;
@@ -76,18 +75,6 @@ public class CommandeController {
             @Valid @RequestBody StatutRequest request
     ) {
         return ResponseEntity.ok(commandeService.changerStatut(id, request.statut()));
-    }
-
-    @PostMapping("/{id}/annulation")
-    @Operation(summary = "Annuler une commande")
-    @ApiResponse(responseCode = "200", description = "Commande annulée")
-    @ApiResponse(responseCode = "404", description = "Commande introuvable")
-    @ApiResponse(responseCode = "409", description = "Annulation impossible")
-    public ResponseEntity<CommandeResponse> annuler(
-            @PathVariable("id") Long id,
-            @Valid @RequestBody AnnulationRequest request
-    ) {
-        return ResponseEntity.ok(commandeService.annuler(id, request.motif()));
     }
 
     @DeleteMapping("/{id}")
