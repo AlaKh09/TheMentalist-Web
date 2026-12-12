@@ -1,10 +1,24 @@
+
 package tn.zynix.gateway09.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import reactor.core.publisher.Mono;
+import org.springframework.security.core.GrantedAuthority;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -12,56 +26,85 @@ public class SecurityConfig {
 
     @Bean
     public SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http) {
+
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
+
                 .authorizeExchange(ex -> ex
-                        .anyExchange().permitAll()
+
+                        // 1. Consultation publique des restaurants et produits
+                        .pathMatchers(HttpMethod.GET,
+                                "/restaurants/**",
+                                "/produits/**"
+                        ).permitAll()
+
+                        // 2. Swagger public
+                        .pathMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/*/v3/api-docs/**"
+                        ).permitAll()
+
+                        // 3. Santé de la Gateway
+                        .pathMatchers("/actuator/health").permitAll()
+
+                        // 4. Gestion des restaurants et produits
+                        // RESTAURATEUR ou ADMIN
+                        .pathMatchers(
+                                HttpMethod.POST,
+                                "/restaurants/**",
+                                "/produits/**"
+                        ).hasAnyRole("RESTAURATEUR", "ADMIN")
+
+                        .pathMatchers(
+                                HttpMethod.PUT,
+                                "/restaurants/**",
+                                "/produits/**"
+                        ).hasAnyRole("RESTAURATEUR", "ADMIN")
+
+                        .pathMatchers(
+                                HttpMethod.DELETE,
+                                "/restaurants/**",
+                                "/produits/**"
+                        ).hasAnyRole("RESTAURATEUR", "ADMIN")
+
+                        // 5. Toutes les autres routes nécessitent un JWT valide
+                        .anyExchange().authenticated()
                 )
+
+                // Validation des JWT Keycloak
+                .oauth2ResourceServer(oauth -> oauth
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter()))
+                )
+
                 .build();
     }
 
-    /*
-    // Restore when ready to re-enable Keycloak JWT authentication:
+    // Conversion des rôles Keycloak en autorités Spring Security
     @Bean
-    public SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http) {
-        http
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
-                .authorizeExchange(ex -> ex
-                        .pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
-                                "/v3/api-docs", "/v3/api-docs/**",
-                                "/paiement-service/v3/api-docs",
-                                "/paiement-service/v3/api-docs/**",
-                                "/actuator/health", "/actuator/info").permitAll()
-                        .pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/paiements/**").hasRole("ADMIN")
-                        .pathMatchers("/api/paiements/**").hasAnyRole("ADMIN", "CLIENT")
-                        .anyExchange().authenticated()
-                )
-                .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter()))
-                );
-        return http.build();
-    }
+    public Converter<Jwt, Mono<AbstractAuthenticationToken>> keycloakRolesConverter() {
 
-    private org.springframework.core.convert.converter.Converter<
-            org.springframework.security.oauth2.jwt.Jwt,
-            reactor.core.publisher.Mono<org.springframework.security.authentication.AbstractAuthenticationToken>> keycloakRolesConverter() {
-        org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter converter =
-                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter();
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            java.util.Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+
+            Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+
             if (realmAccess == null || realmAccess.get("roles") == null) {
-                return java.util.List.<org.springframework.security.core.GrantedAuthority>of();
+                return List.<GrantedAuthority>of();
             }
+
             @SuppressWarnings("unchecked")
-            java.util.Collection<String> roles = (java.util.Collection<String>) realmAccess.get("roles");
+            Collection<String> roles =
+                    (Collection<String>) realmAccess.get("roles");
+
             return roles.stream()
-                    .<org.springframework.security.core.GrantedAuthority>map(
-                            r -> new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + r))
+                    .map(role -> (GrantedAuthority)
+                            new SimpleGrantedAuthority("ROLE_" + role))
                     .toList();
         });
-        return new org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter(converter);
-    }
-    */
 
+        return new ReactiveJwtAuthenticationConverterAdapter(converter);
+    }
 }
