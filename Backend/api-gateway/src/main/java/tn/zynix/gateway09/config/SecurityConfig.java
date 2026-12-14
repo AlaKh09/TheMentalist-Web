@@ -32,6 +32,8 @@ public class SecurityConfig {
 
                 .authorizeExchange(ex -> ex
 
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         // 1. Consultation publique des restaurants et produits
                         .pathMatchers(HttpMethod.GET,
                                 "/restaurants/**",
@@ -42,12 +44,13 @@ public class SecurityConfig {
                         .pathMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
+                                "/webjars/**",
                                 "/v3/api-docs/**",
                                 "/*/v3/api-docs/**"
                         ).permitAll()
 
                         // 3. Santé de la Gateway
-                        .pathMatchers("/actuator/health").permitAll()
+                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
 
                         // 4. Gestion des restaurants et produits
                         // RESTAURATEUR ou ADMIN

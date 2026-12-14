@@ -37,7 +37,7 @@ public class LivreurService {
 
         Livreur livreur = getLivreurById(id);
 
-        livreur.setUtilisateurId(updatedLivreur.getUtilisateurId());
+        livreur.setclientid(updatedLivreur.getclientid());
         livreur.setTypeVehicule(updatedLivreur.getTypeVehicule());
         livreur.setDisponible(updatedLivreur.isDisponible());
         livreur.setLatitude(updatedLivreur.getLatitude());

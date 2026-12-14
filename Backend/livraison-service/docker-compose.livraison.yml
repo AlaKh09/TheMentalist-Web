@@ -1,0 +1,37 @@
+
+services:
+  postgres-livraison:
+    image: postgres:16
+    container_name: postgres-livraison
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: livraison_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "0000"
+    ports:
+      - "5433:5432"
+    volumes:
+      - livraison_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d livraison_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  livraison-service:
+    build: .
+    container_name: livraison-service
+    restart: on-failure
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres-livraison:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-livraison:5432/livraison_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "0000"
+      EUREKA_CLIENT_ENABLED: "false"
+
+volumes:
+  livraison_postgres_data:
