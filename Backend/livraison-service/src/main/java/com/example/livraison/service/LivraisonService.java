@@ -1,14 +1,21 @@
 
 package com.example.livraison.service;
 
+import com.example.livraison.client.CommandeClient;
+import com.example.livraison.config.LivraisonRabbitConfig.LivraisonEvent;
+import com.example.livraison.config.LivraisonRabbitConfig.LivraisonNotification;
 import com.example.livraison.entity.Livreur;
 import com.example.livraison.entity.Livraison;
 import com.example.livraison.entity.StatutLivraison;
 import com.example.livraison.repository.LivreurRepository;
 import com.example.livraison.repository.LivraisonRepository;
 
+import feign.FeignException;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,12 +25,18 @@ public class LivraisonService {
 
     private final LivraisonRepository livraisonRepository;
     private final LivreurRepository livreurRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final CommandeClient commandeClient;
 
     public LivraisonService(
             LivraisonRepository livraisonRepository,
-            LivreurRepository livreurRepository) {
+            LivreurRepository livreurRepository,
+            ApplicationEventPublisher eventPublisher,
+            CommandeClient commandeClient) {
         this.livraisonRepository = livraisonRepository;
         this.livreurRepository = livreurRepository;
+        this.eventPublisher = eventPublisher;
+        this.commandeClient = commandeClient;
     }
 
     public List<Livraison> getAllLivraisons() {
@@ -33,21 +46,23 @@ public class LivraisonService {
     public Livraison getLivraisonById(Long id) {
         return livraisonRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Livraison not found: " + id));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Delivery not found: " + id));
     }
 
     @Transactional
-    public Livraison creerLivraison(Long commandeId) {
+    public Livraison creerLivraison(Long commandeId, String authorization) {
 
         if (livraisonRepository.existsByCommandeId(commandeId)) {
-            throw new RuntimeException(
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A delivery already exists for commande: " + commandeId);
         }
+
+        verifierCommande(commandeId, authorization);
 
         Livreur livreur = livreurRepository
                 .findFirstByDisponibleTrueOrderByIdAsc()
                 .orElseThrow(() ->
-                        new RuntimeException("No available livreur"));
+                        new ResponseStatusException(HttpStatus.CONFLICT,"No delivery driver is available"));
 
         Livraison livraison = new Livraison();
 
@@ -60,7 +75,24 @@ public class LivraisonService {
 
         livreurRepository.save(livreur);
 
-        return livraisonRepository.save(livraison);
+        Livraison saved = livraisonRepository.save(livraison);
+        publishNotification("livraison.assignee", saved);
+        return saved;
+    }
+
+    @Transactional
+    public Livraison demarrerLivraison(Long id) {
+        Livraison livraison = getLivraisonById(id);
+
+        if (livraison.getStatut() != StatutLivraison.ASSIGNEE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Only assigned deliveries can be started. Current status: " + livraison.getStatut());
+        }
+
+        livraison.setStatut(StatutLivraison.EN_COURS);
+        Livraison saved = livraisonRepository.save(livraison);
+        publishNotification("livraison.demarree", saved);
+        return saved;
     }
 
     @Transactional
@@ -69,8 +101,8 @@ public class LivraisonService {
         Livraison livraison = getLivraisonById(id);
 
         if (livraison.getStatut() != StatutLivraison.EN_COURS) {
-            throw new RuntimeException(
-                    "Only deliveries in progress can be completed");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only deliveries in progress can be completed. Current status: " + livraison.getStatut());
         }
 
         livraison.setStatut(StatutLivraison.LIVREE);
@@ -81,7 +113,31 @@ public class LivraisonService {
 
         livreurRepository.save(livreur);
 
-        return livraisonRepository.save(livraison);
+        Livraison saved = livraisonRepository.save(livraison);
+        publishNotification("livraison.terminee", saved);
+        return saved;
     }
 
+    private void verifierCommande(Long commandeId, String authorization) {
+        if (authorization == null || authorization.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "A bearer token is required to verify the order");
+        }
+
+        try {
+            commandeClient.getCommande(commandeId, authorization);
+        } catch (FeignException exception) {
+            throw switch (exception.status()) {
+                case 404 -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + commandeId);
+                case 401 -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Commande rejected the credentials");
+                case 403 -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Commande denied access to the order");
+                default -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Commande is unavailable. Try again later.");
+            };
+        }
+    }
+
+    private void publishNotification(String routingKey, Livraison livraison) {
+        var event = new LivraisonEvent(livraison.getId(), livraison.getCommandeId(),
+                livraison.getLivreur().getId(), livraison.getStatut().name());
+        eventPublisher.publishEvent(new LivraisonNotification(routingKey, event));
+    }
 }
