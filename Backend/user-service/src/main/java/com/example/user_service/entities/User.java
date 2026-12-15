@@ -1,3 +1,4 @@
+
 package com.example.user_service.entities;
 
 import jakarta.persistence.*;
@@ -10,28 +11,40 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "utilisateur")
-
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long iduser;
+
+    @Column(name = "keycloak_id", unique = true)
+    private String keycloakId;
+
     @Column(name = "nom")
-    private String Nom;
+    private String nom;
+
     @Column(name = "prenom")
-    private String Prenom;
+    private String prenom;
+
     private String email;
-    @Column(name = "mot_de_passe")
-    private String password;
+
+    @Enumerated(EnumType.STRING)
+    private role role;
+
+    //@Column(name = "mot_de_passe")
+    //private String password;
+
     private String telephone;
+
     @Enumerated(EnumType.STRING)
     private Statut statut;
+
     @Column(name = "date_inscription")
     private LocalDateTime dateInscription;
 
@@ -41,5 +54,4 @@ public class User {
             orphanRemoval = true
     )
     private List<Adresse> adresses = new ArrayList<>();
-
 }

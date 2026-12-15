@@ -3,18 +3,19 @@ package tn.zynix.gateway09.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
-import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
+
 import reactor.core.publisher.Mono;
-import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Collection;
 import java.util.List;
@@ -32,15 +33,10 @@ public class SecurityConfig {
 
                 .authorizeExchange(ex -> ex
 
+                        // OPTIONS
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // 1. Consultation publique des restaurants et produits
-                        .pathMatchers(HttpMethod.GET,
-                                "/restaurants/**",
-                                "/produits/**"
-                        ).permitAll()
-
-                        // 2. Swagger public
+                        // Swagger public
                         .pathMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
@@ -49,34 +45,60 @@ public class SecurityConfig {
                                 "/*/v3/api-docs/**"
                         ).permitAll()
 
-                        // 3. Santé de la Gateway
+                        // Actuator public
                         .pathMatchers("/actuator/health", "/actuator/info").permitAll()
 
-                        // 4. Gestion des restaurants et produits
-                        // RESTAURATEUR ou ADMIN
-                        .pathMatchers(
-                                HttpMethod.POST,
+                        // ===== MS USER =====
+
+                        // Inscription publique
+                        .pathMatchers(HttpMethod.POST, "/api/User/ajouter").permitAll()
+
+                        // Profil de l'utilisateur connecté
+                        .pathMatchers(HttpMethod.GET, "/api/User/me").authenticated()
+
+                        // Liste de tous les utilisateurs : ADMIN
+                        .pathMatchers(HttpMethod.GET, "/api/User/afficherusertout")
+                        .hasRole("ADMIN")
+
+                        // Consulter un utilisateur par ID
+                        .pathMatchers(HttpMethod.GET, "/api/User/afficheruser/**")
+                        .hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
+
+                        // Modifier un utilisateur
+                        .pathMatchers(HttpMethod.PUT, "/api/User/modifier")
+                        .hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
+
+                        // Supprimer un utilisateur : ADMIN
+                        .pathMatchers(HttpMethod.DELETE, "/api/User/supprimer/**")
+                        .hasRole("ADMIN")
+
+                        // ===== MS RESTAURANT =====
+
+                        .pathMatchers(HttpMethod.GET,
+                                "/restaurants/**",
+                                "/produits/**"
+                        ).permitAll()
+
+                        .pathMatchers(HttpMethod.POST,
                                 "/restaurants/**",
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
-                        .pathMatchers(
-                                HttpMethod.PUT,
+                        .pathMatchers(HttpMethod.PUT,
                                 "/restaurants/**",
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
-                        .pathMatchers(
-                                HttpMethod.DELETE,
+                        .pathMatchers(HttpMethod.DELETE,
                                 "/restaurants/**",
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
-                        // 5. Toutes les autres routes nécessitent un JWT valide
+                        // Toutes les autres routes nécessitent un JWT
                         .anyExchange().authenticated()
                 )
 
-                // Validation des JWT Keycloak
+                // Validation du JWT Keycloak et extraction des rôles
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter()))
                 )

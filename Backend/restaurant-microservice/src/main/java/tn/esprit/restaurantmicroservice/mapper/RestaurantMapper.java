@@ -1,3 +1,4 @@
+
 package tn.esprit.restaurantmicroservice.mapper;
 
 import tn.esprit.restaurantmicroservice.dto.ProduitRequest;
@@ -14,6 +15,8 @@ public final class RestaurantMapper {
 
     private RestaurantMapper() {
     }
+
+    // ================= PRODUIT =================
 
     public static Produit toEntity(ProduitRequest request) {
         return new Produit(
@@ -37,7 +40,11 @@ public final class RestaurantMapper {
         if (produit == null) {
             return null;
         }
-        Long restaurantId = produit.getRestaurant() != null ? produit.getRestaurant().getId() : null;
+
+        Long restaurantId = produit.getRestaurant() != null
+                ? produit.getRestaurant().getId()
+                : null;
+
         return new ProduitResponse(
                 produit.getId(),
                 produit.getNom(),
@@ -51,7 +58,13 @@ public final class RestaurantMapper {
         );
     }
 
-    public static Restaurant toEntity(RestaurantRequest request) {
+    // ================= RESTAURANT =================
+
+    // partenaireId est fourni par le backend, pas par le frontend.
+    public static Restaurant toEntity(
+            RestaurantRequest request,
+            Long partenaireId
+    ) {
         Restaurant restaurant = new Restaurant(
                 request.nom(),
                 request.email(),
@@ -59,13 +72,15 @@ public final class RestaurantMapper {
                 request.telephone(),
                 request.statut(),
                 request.description(),
-                request.partenaireId()
+                partenaireId
         );
+
         if (request.produits() != null) {
             for (ProduitRequest pReq : request.produits()) {
                 restaurant.addProduit(toEntity(pReq));
             }
         }
+
         return restaurant;
     }
 
@@ -73,8 +88,12 @@ public final class RestaurantMapper {
         if (restaurant == null) {
             return null;
         }
+
         List<ProduitResponse> produits = restaurant.getProduits() != null
-                ? restaurant.getProduits().stream().map(RestaurantMapper::toResponse).toList()
+                ? restaurant.getProduits()
+                .stream()
+                .map(RestaurantMapper::toResponse)
+                .toList()
                 : Collections.emptyList();
 
         return new RestaurantResponse(
