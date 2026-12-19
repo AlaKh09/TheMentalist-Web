@@ -1,0 +1,188 @@
+name: foodexpress
+x-env: &env
+  JAVA_TOOL_OPTIONS: "-Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC"
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+  SPRING_RABBITMQ_HOST: broker
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8090/realms/foodexpress
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://foodexpress-keycloak-8090:8080/realms/foodexpress/protocol/openid-connect/certs
+x-db: &db
+  <<: *env
+  SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.h2.Driver
+  SPRING_DATASOURCE_USERNAME: sa
+  SPRING_DATASOURCE_PASSWORD: ""
+  SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+x-app: &app
+  restart: "no"
+  networks: [default, infra]
+  depends_on:
+    broker:
+      condition: service_healthy
+    eureka-server:
+      condition: service_started
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: foodexpress-keycloak-8090
+    command: start-dev
+    environment:
+      KC_HOSTNAME: http://localhost:8090
+    networks: [infra]
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - auth:/opt/keycloak/data
+
+  broker:
+    image: rabbitmq:3-management
+    hostname: broker
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    ports:
+      - "127.0.0.1:15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+    volumes:
+      - events:/var/lib/rabbitmq
+
+  eureka-server:
+    networks: [default]
+    image: foodexpress/eureka-server:dev
+    build:
+      context: ../target/docker-local/images/eureka-server
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8761:8761"
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+
+  api-gateway:
+    <<: *app
+    image: foodexpress/api-gateway:dev
+    build:
+      context: ../target/docker-local/images/api-gateway
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8096:8096"
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      SPRINGDOC_SWAGGER_UI_OAUTH_CLIENT_ID: foodexpress-client
+      SPRINGDOC_SWAGGER_UI_OAUTH_USE_PKCE_WITH_AUTHORIZATION_CODE_GRANT: "true"
+      SPRINGDOC_SWAGGER_UI_OAUTH2_REDIRECT_URL: http://localhost:8096/swagger-ui/oauth2-redirect.html
+
+  user-service:
+    <<: *app
+    image: foodexpress/user-service:dev
+    build:
+      context: ../target/docker-local/images/user-service
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8081:8081"
+    env_file:
+      - "${LOCALAPPDATA}/FoodExpress/user.env"
+    volumes:
+      - "${LOCALAPPDATA}/FoodExpress/mssql-jdbc.jar:/opt/test-db/mssql-jdbc.jar:ro"
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: user-service
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.microsoft.sqlserver.jdbc.SQLServerDriver
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://host.docker.internal:1433;databaseName=user_db;encrypt=true;trustServerCertificate=true
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      KEYCLOAK_SERVER_URL: http://foodexpress-keycloak-8090:8080
+
+  restaurant-microservice:
+    <<: *app
+    image: foodexpress/restaurant-microservice:dev
+    build:
+      context: ../target/docker-local/images/restaurant-microservice
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      <<: *db
+      EUREKA_INSTANCE_HOSTNAME: restaurant-microservice
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:restaurant_db;NON_KEYWORDS=USER,VALUE,KEY
+      UTILISATEUR_SERVICE_URL: http://user-service:8081
+
+  commande-service:
+    <<: *app
+    image: foodexpress/commande-service:dev
+    build:
+      context: ../target/docker-local/images/commande-service
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8083:8083"
+    env_file:
+      - "${LOCALAPPDATA}/FoodExpress/commande.env"
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: commande-service
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.microsoft.sqlserver.jdbc.SQLServerDriver
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://host.docker.internal:1433;databaseName=commande_db;encrypt=true;trustServerCertificate=true
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+
+  paiement-service:
+    <<: *app
+    image: foodexpress/paiement-service:dev
+    build:
+      context: ../target/docker-local/images/paiement-service
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8084:8084"
+    environment:
+      <<: *env
+      EUREKA_INSTANCE_HOSTNAME: paiement-service
+      SPRING_DATA_MONGODB_URI: mongodb://Paiementdb:27017/paiement_db
+
+  livraison-service:
+    <<: *app
+    image: foodexpress/livraison-service:dev
+    build:
+      context: ../target/docker-local/images/livraison-service
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8085:8085"
+    environment:
+      <<: *db
+      EUREKA_INSTANCE_HOSTNAME: livraison-service
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:livraison_db;NON_KEYWORDS=USER,VALUE,KEY
+      FOODEXPRESS_COMMANDE_URL: http://commande-service:8083
+
+  portefeuille-service:
+    <<: *app
+    image: foodexpress/portefeuille-service:dev
+    build:
+      context: ../target/docker-local/images/portefeuille-service
+      args:
+        JAVA_RUNTIME: ${JAVA_RUNTIME:-eclipse-temurin:17-jre}
+    ports:
+      - "127.0.0.1:8086:8086"
+    environment:
+      <<: *db
+      EUREKA_INSTANCE_HOSTNAME: portefeuille-service
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:portefeuille_db;NON_KEYWORDS=USER,VALUE,KEY
+
+networks:
+  infra:
+    external: true
+    name: paiement-network
+volumes:
+  auth:
+    external: true
+    name: foodexpress_auth
+  events:
+    external: true
+    name: foodexpress_events

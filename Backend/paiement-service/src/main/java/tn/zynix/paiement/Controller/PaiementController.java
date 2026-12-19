@@ -1,11 +1,14 @@
 package tn.zynix.paiement.Controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import tn.zynix.paiement.Service.ClientAccess;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import tn.zynix.paiement.Model.Compensation;
 import tn.zynix.paiement.Model.Paiement;
 import tn.zynix.paiement.Service.PaiementService;
+import tn.zynix.paiement.DTO.PaiementRequest;
 
 import java.util.List;
 
@@ -15,27 +18,30 @@ public class PaiementController {
 
     private final PaiementService service;
 
-    public PaiementController(PaiementService service) {
+    private final ClientAccess access;
+
+    public PaiementController(PaiementService service, ClientAccess access) {
+        this.access = access;
         this.service = service;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Paiement create(@RequestBody Paiement p) {
-        return service.create(p);
+    public Paiement create(@RequestBody PaiementRequest req) {
+        return service.create(req);
     }
-
     @GetMapping
     public List<Paiement> list(@RequestParam(required = false) Long commandeId,
-                               @RequestParam(required = false) Long clientId) {
-        if (commandeId != null) return List.of(service.getByCommande(commandeId));
+                               @RequestParam(required = false) Long clientId, Authentication authentication) {
+        if (commandeId != null) return List.of(access.checkOwner(service.getByCommande(commandeId), authentication));
+        if (!access.canReadAll(authentication)) return service.getByClient(access.currentClientId());
         if (clientId != null) return service.getByClient(clientId);
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Paiement get(@PathVariable String id) {
-        return service.getById(id);
+    public Paiement get(@PathVariable String id, Authentication authentication) {
+        return access.checkOwner(service.getById(id), authentication);
     }
 
     @PutMapping("/{id}")
@@ -49,8 +55,8 @@ public class PaiementController {
     }
 
     @GetMapping("/{id}/compensations")
-    public Compensation getCompensation(@PathVariable String id) {
-        Compensation c = service.getById(id).getCompensation();
+    public Compensation getCompensation(@PathVariable String id, Authentication authentication) {
+        Compensation c = get(id, authentication).getCompensation();
         if (c == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pas de compensation");
         }

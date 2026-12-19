@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PaiementRepository extends MongoRepository<Paiement, String> {
+    long deleteByIdAndCompensationIsNull(String id);
     Optional<Paiement> findByCommandeId(Long commandeId);
     List<Paiement> findByClientId(Long clientId);
 }
