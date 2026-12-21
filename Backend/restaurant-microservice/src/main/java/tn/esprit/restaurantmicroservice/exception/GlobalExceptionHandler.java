@@ -38,7 +38,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
-        return problem(HttpStatus.BAD_REQUEST, "Malformed request", "Request body is missing or is not valid JSON");
+        ProblemDetail pd = problem(
+                HttpStatus.BAD_REQUEST,
+                "Malformed request",
+                ex.getMostSpecificCause().getMessage()
+        );
+        pd.setProperty("exception", ex.getClass().getSimpleName());
+        return pd;
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
