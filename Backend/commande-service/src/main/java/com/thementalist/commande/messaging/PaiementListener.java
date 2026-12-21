@@ -26,6 +26,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "foodexpress.rabbitmq.enabled", havingValue = "true")
 public class PaiementListener {
     private static final Logger log = LoggerFactory.getLogger(PaiementListener.class);
+    /** Publiée par Paiement, normale mais sans effet sur la commande. */
+    private static final String RK_PAIEMENT_REMBOURSE = "paiement.rembourse";
 
     private final CommandeService commandeService;
     private final AnnulationCommandeService annulationService;
@@ -48,6 +50,7 @@ public class PaiementListener {
             switch (routingKey) {
                 case RabbitMQConfig.RK_PAIEMENT_ACCEPTE -> paiementAccepte(commandeId);
                 case RabbitMQConfig.RK_PAIEMENT_REFUSE -> paiementRefuse(commandeId);
+                case RK_PAIEMENT_REMBOURSE -> log.info("Message [{}] ignoré (non concerné)", routingKey);
                 default -> log.warn("Routing key inconnue [{}] : message ignoré", routingKey);
             }
         } catch (RessourceIntrouvableException | TransitionInvalideException exception) {

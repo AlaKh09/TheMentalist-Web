@@ -1,5 +1,5 @@
+package com.thementalist.commande.config;
 
-package com.thementalist.commande;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,9 +17,19 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Sécurité HTTP du service Commande (JWT Keycloak, realm foodexpress).
+ * Rôles : CLIENT, RESTAURATEUR, LIVREUR, ADMIN (realm_access.roles -> ROLE_xxx).
+ * Les listeners RabbitMQ ne passent pas par HTTP et ne sont pas concernés.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    private static final String CLIENT = "CLIENT";
+    private static final String RESTAURATEUR = "RESTAURATEUR";
+    private static final String LIVREUR = "LIVREUR";
+    private static final String ADMIN = "ADMIN";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -29,10 +40,36 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/actuator/health",
+                                "/actuator/info",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
+                                "/v3/api-docs",
                                 "/v3/api-docs/**"
                         ).permitAll()
+
+                        // Création de commande et ajout de lignes
+                        .requestMatchers(HttpMethod.POST, "/api/commandes", "/api/commandes/*/lignes")
+                                .hasAnyRole(CLIENT, ADMIN)
+                        // Modification / suppression de lignes
+                        .requestMatchers(HttpMethod.PUT, "/api/commandes/*/lignes/**")
+                                .hasAnyRole(CLIENT, ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/api/commandes/*/lignes/**")
+                                .hasAnyRole(CLIENT, ADMIN)
+                        // Annulation
+                        .requestMatchers(HttpMethod.POST, "/api/commandes/*/annulation")
+                                .hasAnyRole(CLIENT, ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/api/commandes/*/annulation")
+                                .hasAnyRole(CLIENT, ADMIN)
+                        // Changement de statut
+                        .requestMatchers(HttpMethod.PATCH, "/api/commandes/*/statut")
+                                .hasAnyRole(RESTAURATEUR, LIVREUR, ADMIN)
+                        // Suppression d'une commande
+                        .requestMatchers(HttpMethod.DELETE, "/api/commandes/*")
+                                .hasRole(ADMIN)
+                        // Consultation : tout utilisateur authentifié
+                        .requestMatchers(HttpMethod.GET, "/api/commandes/**")
+                                .authenticated()
+
                         .anyRequest().authenticated()
                 )
 

@@ -1,72 +1,117 @@
-﻿services:
+﻿# FoodExpress : tout démarre avec "docker compose up -d --build" à la racine.
+# Les services Java gardent leur application.properties (localhost) pour le dev hors Docker :
+# ici, tout est surchargé par variables d'environnement vers les noms des conteneurs.
+
+x-spring-common: &spring-common
+  JAVA_TOOL_OPTIONS: -Xmx256m
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+  SPRING_RABBITMQ_HOST: rabbitmq
+  # Le jeton est émis via http://localhost:8090 (KC_HOSTNAME) : l'issuer reste localhost,
+  # mais les clés publiques sont lues directement dans le conteneur keycloak.
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8090/realms/foodexpress
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/foodexpress/protocol/openid-connect/certs
+
+services:
+  # ======================= Bases de données =======================
+
+  # MySQL : restaurant_db et user_db (créées par les services, createDatabaseIfNotExist)
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # PostgreSQL du service Livraison
+  postgres-livraison:
+    image: postgres:16
+    container_name: postgres-livraison
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: livraison_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "0000"
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_livraison_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d livraison_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # SQL Server du service Commande (port 1434 côté hôte pour éviter un SQL Server local)
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "FoodExpress@2026"
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P FoodExpress@2026 -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  # Crée commande_db une fois SQL Server prêt, puis s'arrête
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver-init
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    entrypoint:
+      - /opt/mssql-tools18/bin/sqlcmd
+      - -C
+      - -S
+      - sqlserver
+      - -U
+      - sa
+      - -P
+      - FoodExpress@2026
+      - -b
+      - -Q
+      - "IF DB_ID('commande_db') IS NULL CREATE DATABASE commande_db"
+
+  # MongoDB du service Paiement
   mongo:
     image: mongo:7
     container_name: mongo-paiement
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.0
-    container_name: keycloak
-    command: start-dev
-    ports:
-      - "8090:8080"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-
-  eureka-server:
-    build: ./Backend/eureka-server
-    container_name: eureka-server
-    ports:
-      - "8761:8761"
-
-  paiement-service:
-    build: ./Backend/paiement-service
-    container_name: paiement-service
-    ports:
-      - "8084:8084"
-    depends_on:
-      - mongo
-      - rabbitmq
-      - eureka-server
-    restart: on-failure
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-      EUREKA_INSTANCE_HOSTNAME: paiement-service
-      SPRING_MONGODB_URI: mongodb://mongo:27017
-      SPRING_MONGODB_DATABASE: paiement_db
-      SPRING_RABBITMQ_HOST: rabbitmq
-
-  api-gateway:
-    build: ./Backend/api-gateway
-    container_name: api-gateway
-    ports:
-      - "8096:8096"
-    depends_on:
-      - eureka-server
-      - keycloak
-    restart: on-failure
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-      EUREKA_INSTANCE_HOSTNAME: api-gateway
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/foodexpress/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   # Oracle du service commun Portefeuille (port 1522 : le 1521 est pris par un Oracle Windows)
   oracle-portefeuille:
     image: gvenzl/oracle-free:slim
+    container_name: oracle-portefeuille
+    restart: unless-stopped
     ports:
       - "1522:1521"
     environment:
@@ -75,11 +120,211 @@
       APP_USER_PASSWORD: portefeuille
     volumes:
       - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 60s
+
+  # ======================= Infrastructure =======================
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  # Keycloak : importe ./keycloak/foodexpress-realm.json au premier démarrage
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    ports:
+      - "8090:8080"
+    environment:
+      KC_HOSTNAME: http://localhost:8090
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+
+  # ======================= Services applicatifs =======================
+
+  eureka-server:
+    build: ./Backend/eureka-server
+    container_name: eureka-server
+    restart: on-failure
+    ports:
+      - "8761:8761"
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+
+  api-gateway:
+    build: ./Backend/api-gateway
+    container_name: api-gateway
+    restart: on-failure
+    ports:
+      - "8096:8096"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      # Bouton "Authorize" de Swagger : client public Keycloak avec PKCE
+      SPRINGDOC_SWAGGER_UI_OAUTH_CLIENT_ID: foodexpress-client
+      SPRINGDOC_SWAGGER_UI_OAUTH_USE_PKCE_WITH_AUTHORIZATION_CODE_GRANT: "true"
+
+  user-service:
+    build: ./Backend/user-service
+    container_name: user-service
+    restart: on-failure
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: user-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/user_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      # Base neuve dans Docker : "validate" échouerait faute de tables
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      # keycloak.server-url / keycloak.admin-client-secret (application.properties)
+      KEYCLOAK_SERVERURL: http://keycloak:8080
+      KEYCLOAK_ADMIN_CLIENT_SECRET: user-service-secret
+
+  restaurant-microservice:
+    build: ./Backend/restaurant-microservice
+    container_name: restaurant-microservice
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: restaurant-microservice
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/restaurant_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      # utilisateur.service.url (lu par client/UtilisateurClient)
+      UTILISATEUR_SERVICE_URL: http://user-service:8081
+
+  commande-service:
+    build: ./Backend/commande-service
+    container_name: commande-service
+    restart: on-failure
+    ports:
+      - "8083:8083"
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: commande-service
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://sqlserver:1433;databaseName=commande_db;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: "FoodExpress@2026"
+
+  paiement-service:
+    build: ./Backend/paiement-service
+    container_name: paiement-service
+    restart: on-failure
+    ports:
+      - "8084:8084"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: paiement-service
+      # Spring Boot 3.2 : spring.data.mongodb.* (et non spring.mongodb.*)
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/paiement_db
+
+  livraison-service:
+    build: ./Backend/livraison-service
+    container_name: livraison-service
+    restart: on-failure
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres-livraison:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: livraison-service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-livraison:5432/livraison_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "0000"
+      FOODEXPRESS_COMMANDE_URL: http://commande-service:8083
+
+  portefeuille-service:
+    build: ./Backend/portefeuille-service
+    container_name: portefeuille-service
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    depends_on:
+      oracle-portefeuille:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      <<: *spring-common
+      EUREKA_INSTANCE_HOSTNAME: portefeuille-service
+      SPRING_DATASOURCE_URL: jdbc:oracle:thin:@oracle-portefeuille:1521/FREEPDB1
+      SPRING_DATASOURCE_USERNAME: portefeuille
+      SPRING_DATASOURCE_PASSWORD: portefeuille
 
 volumes:
-
-
-
-
+  mysql_data:
+  postgres_livraison_data:
+  sqlserver_data:
   mongo_data:
   oracle_data:

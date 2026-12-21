@@ -61,7 +61,7 @@ public class CommandeService {
             } catch (FeignException exception) {
                 throw new ServiceIndisponibleException("Le service utilisateur est indisponible");
             }
-            if (utilisateur != null && "Bloque".equalsIgnoreCase(utilisateur.statut())) {
+            if (utilisateur != null && "BLOQUE".equalsIgnoreCase(utilisateur.statut())) {
                 throw new CommandeInvalideException("Client bloqué");
             }
         }

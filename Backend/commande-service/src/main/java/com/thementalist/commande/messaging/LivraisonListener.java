@@ -24,6 +24,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "foodexpress.rabbitmq.enabled", havingValue = "true")
 public class LivraisonListener {
     private static final Logger log = LoggerFactory.getLogger(LivraisonListener.class);
+    /** Publiée par Livraison, normale mais sans effet sur la commande. */
+    private static final String RK_LIVRAISON_ASSIGNEE = "livraison.assignee";
 
     private final CommandeService commandeService;
 
@@ -46,7 +48,11 @@ public class LivraisonListener {
             default -> null;
         };
         if (cible == null) {
-            log.warn("Routing key inconnue [{}] : message ignoré", routingKey);
+            if (RK_LIVRAISON_ASSIGNEE.equals(routingKey)) {
+                log.info("Message [{}] ignoré (non concerné)", routingKey);
+            } else {
+                log.warn("Routing key inconnue [{}] : message ignoré", routingKey);
+            }
             return;
         }
         try {

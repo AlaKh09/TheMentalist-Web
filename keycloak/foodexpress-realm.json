@@ -1,0 +1,147 @@
+{
+  "realm": "foodexpress",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Client FoodExpress"
+      },
+      {
+        "name": "RESTAURATEUR",
+        "description": "Restaurateur"
+      },
+      {
+        "name": "LIVREUR",
+        "description": "Livreur"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrateur"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "foodexpress-client",
+      "name": "FoodExpress (Swagger / Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8096/swagger-ui/oauth2-redirect.html",
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      }
+    },
+    {
+      "clientId": "user-service-admin",
+      "name": "user-service (Admin API)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "user-service-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Client",
+      "lastName": "Test",
+      "email": "client1@foodexpress.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "resto1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Resto",
+      "lastName": "Test",
+      "email": "resto1@foodexpress.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RESTAURATEUR"
+      ]
+    },
+    {
+      "username": "livreur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Livreur",
+      "lastName": "Test",
+      "email": "livreur1@foodexpress.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "LIVREUR"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "email": "admin1@foodexpress.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "service-account-user-service-admin",
+      "enabled": true,
+      "serviceAccountClientId": "user-service-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
+    }
+  ]
+}
