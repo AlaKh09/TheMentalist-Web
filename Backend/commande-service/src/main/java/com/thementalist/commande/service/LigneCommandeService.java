@@ -37,14 +37,14 @@ public class LigneCommandeService {
 
     @Transactional(readOnly = true)
     public List<LigneResponse> lister(Long commandeId) {
-        return commandeService.trouverEntite(commandeId).getLignes().stream()
+        return commandeService.trouverEntiteAutorisee(commandeId).getLignes().stream()
                 .map(LigneResponse::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public LigneResponse trouver(Long commandeId, Long ligneId) {
-        commandeService.trouverEntite(commandeId);
+        commandeService.trouverEntiteAutorisee(commandeId);
         return LigneResponse.from(trouverLigne(commandeId, ligneId));
     }
 
@@ -86,7 +86,7 @@ public class LigneCommandeService {
 
     /** Ajout, modification et suppression seulement si la commande est CREEE. */
     private Commande commandeModifiable(Long commandeId) {
-        Commande commande = commandeService.trouverEntite(commandeId);
+        Commande commande = commandeService.trouverEntiteAutorisee(commandeId);
         if (commande.getStatut() != StatutCommande.CREEE) {
             throw new TransitionInvalideException(
                     "Les lignes ne peuvent être modifiées que si la commande est au statut CREEE (statut actuel : "

@@ -27,6 +27,11 @@ public class GlobalExceptionHandler {
         return creerReponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    @ExceptionHandler(AccesInterditException.class)
+    public ResponseEntity<ErreurResponse> gererAccesInterdit(AccesInterditException exception) {
+        return creerReponse(HttpStatus.FORBIDDEN, exception.getMessage());
+    }
+
     @ExceptionHandler(ServiceIndisponibleException.class)
     public ResponseEntity<ErreurResponse> gererServiceIndisponible(ServiceIndisponibleException exception) {
         return creerReponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());

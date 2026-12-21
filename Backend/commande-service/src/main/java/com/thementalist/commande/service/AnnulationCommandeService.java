@@ -24,21 +24,32 @@ public class AnnulationCommandeService {
     private final AnnulationCommandeRepository annulationRepository;
     /** Absent si foodexpress.rabbitmq.enabled=false. */
     private final ObjectProvider<CommandeEventPublisher> eventPublisher;
+    private final AccesCommandeService accesCommandeService;
 
     public AnnulationCommandeService(
             CommandeService commandeService,
             CommandeRepository commandeRepository,
             AnnulationCommandeRepository annulationRepository,
-            ObjectProvider<CommandeEventPublisher> eventPublisher
+            ObjectProvider<CommandeEventPublisher> eventPublisher,
+            AccesCommandeService accesCommandeService
     ) {
         this.commandeService = commandeService;
         this.commandeRepository = commandeRepository;
         this.annulationRepository = annulationRepository;
         this.eventPublisher = eventPublisher;
+        this.accesCommandeService = accesCommandeService;
     }
 
     @Transactional(readOnly = true)
     public List<AnnulationResponse> lister() {
+        if (accesCommandeService.controleClient()) {
+            // CLIENT : uniquement les annulations de ses commandes
+            Long clientId = accesCommandeService.clientIdPourListe(null);
+            return annulationRepository.findAll().stream()
+                    .filter(annulation -> clientId.equals(annulation.getCommande().getClientId()))
+                    .map(AnnulationResponse::from)
+                    .toList();
+        }
         return annulationRepository.findAll().stream()
                 .map(AnnulationResponse::from)
                 .toList();
@@ -46,12 +57,13 @@ public class AnnulationCommandeService {
 
     @Transactional(readOnly = true)
     public AnnulationResponse trouver(Long commandeId) {
-        commandeService.trouverEntite(commandeId);
+        commandeService.trouverEntiteAutorisee(commandeId);
         return AnnulationResponse.from(trouverAnnulation(commandeId));
     }
 
+    /** Appelé en REST et par PaiementListener (sans utilisateur connecté : aucun contrôle). */
     public CommandeResponse annuler(Long commandeId, String motif) {
-        Commande commande = commandeService.trouverEntite(commandeId);
+        Commande commande = commandeService.trouverEntiteAutorisee(commandeId);
         if (commande.getStatut() != StatutCommande.CREEE
                 && commande.getStatut() != StatutCommande.CONFIRMEE) {
             throw new TransitionInvalideException(
@@ -66,7 +78,7 @@ public class AnnulationCommandeService {
     }
 
     public AnnulationResponse modifierMotif(Long commandeId, String motif) {
-        commandeService.trouverEntite(commandeId);
+        commandeService.trouverEntiteAutorisee(commandeId);
         AnnulationCommande annulation = trouverAnnulation(commandeId);
         annulation.setMotif(motif);
         return AnnulationResponse.from(annulationRepository.save(annulation));

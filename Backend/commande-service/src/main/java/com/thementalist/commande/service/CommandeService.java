@@ -34,6 +34,7 @@ public class CommandeService {
     /** Absent si foodexpress.rabbitmq.enabled=false. */
     private final ObjectProvider<CommandeEventPublisher> eventPublisher;
     private final boolean verifierClient;
+    private final AccesCommandeService accesCommandeService;
 
     public CommandeService(
             CommandeRepository commandeRepository,
@@ -41,7 +42,8 @@ public class CommandeService {
             UtilisateurClient utilisateurClient,
             ProduitVerifier produitVerifier,
             ObjectProvider<CommandeEventPublisher> eventPublisher,
-            @Value("${foodexpress.verifier-client:false}") boolean verifierClient
+            @Value("${foodexpress.verifier-client:false}") boolean verifierClient,
+            AccesCommandeService accesCommandeService
     ) {
         this.commandeRepository = commandeRepository;
         this.annulationRepository = annulationRepository;
@@ -49,13 +51,16 @@ public class CommandeService {
         this.produitVerifier = produitVerifier;
         this.eventPublisher = eventPublisher;
         this.verifierClient = verifierClient;
+        this.accesCommandeService = accesCommandeService;
     }
 
     public CommandeResponse creer(CommandeRequest request) {
+        // CLIENT : le clientId du body est ignoré, remplacé par celui du token
+        Long clientId = accesCommandeService.clientIdPourCreation(request.clientId());
         if (verifierClient) {
             UtilisateurDto utilisateur;
             try {
-                utilisateur = utilisateurClient.trouverUtilisateur(request.clientId());
+                utilisateur = utilisateurClient.trouverUtilisateur(clientId);
             } catch (FeignException.NotFound exception) {
                 throw new CommandeInvalideException("Client introuvable");
             } catch (FeignException exception) {
@@ -67,7 +72,7 @@ public class CommandeService {
         }
 
         Commande commande = new Commande();
-        commande.setClientId(request.clientId());
+        commande.setClientId(clientId);
         commande.setRestaurantId(request.restaurantId());
         commande.setAdresseLivraison(request.adresseLivraison());
         commande.setModePaiement(request.modePaiement());
@@ -96,11 +101,13 @@ public class CommandeService {
 
     @Transactional(readOnly = true)
     public CommandeResponse trouver(Long id) {
-        return CommandeResponse.from(trouverEntite(id));
+        return CommandeResponse.from(trouverEntiteAutorisee(id));
     }
 
     @Transactional(readOnly = true)
-    public List<CommandeResponse> lister(Long clientId, Long restaurantId) {
+    public List<CommandeResponse> lister(Long clientIdDemande, Long restaurantId) {
+        // CLIENT : uniquement ses commandes
+        Long clientId = accesCommandeService.clientIdPourListe(clientIdDemande);
         List<Commande> commandes;
         if (clientId != null) {
             commandes = commandeRepository.findByClientIdOrderByDateCreationDesc(clientId);
@@ -141,7 +148,18 @@ public class CommandeService {
         commandeRepository.delete(commande);
     }
 
-    /** Utilisé aussi par les services Ligne et Annulation. */
+    /**
+     * Commande de la requête HTTP en cours : 403 si un CLIENT n'en est pas le propriétaire.
+     * Utilisé par les opérations REST (lecture, lignes, annulation), jamais par les listeners.
+     */
+    @Transactional(readOnly = true)
+    public Commande trouverEntiteAutorisee(Long id) {
+        Commande commande = trouverEntite(id);
+        accesCommandeService.verifierProprietaire(commande);
+        return commande;
+    }
+
+    /** Sans contrôle d'accès : statut, suppression, listeners RabbitMQ. */
     @Transactional(readOnly = true)
     public Commande trouverEntite(Long id) {
         return commandeRepository.findById(id)
