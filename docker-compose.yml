@@ -261,7 +261,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:sqlserver://sqlserver:1433;databaseName=commande_db;encrypt=true;trustServerCertificate=true
       SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: "FoodExpress@2026"
-
+      FOODEXPRESS_VERIFIER_PRODUITS: "true"
   paiement-service:
     build: ./Backend/paiement-service
     container_name: paiement-service
