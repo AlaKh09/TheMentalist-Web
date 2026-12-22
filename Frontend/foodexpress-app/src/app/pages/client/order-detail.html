@@ -1,0 +1,199 @@
+<div class="page">
+  @if (chargement()) {
+    <fx-chargement />
+  } @else if (commande(); as c) {
+    <a mat-button [routerLink]="retour()"><mat-icon>arrow_back</mat-icon>Retour</a>
+
+    <div class="page-titre">
+      <div>
+        <h1><mat-icon>receipt_long</mat-icon>Commande n° {{ c.id }}</h1>
+        <p>{{ restaurant()?.nom ?? 'Restaurant ' + c.restaurantId }} · passée le {{ c.dateCreation | date: 'dd/MM/yyyy à HH:mm' }}</p>
+      </div>
+      <div class="ligne-actions">
+        <fx-statut [statut]="c.statut" />
+        <button mat-icon-button (click)="recharger()" matTooltip="Actualiser"><mat-icon>refresh</mat-icon></button>
+      </div>
+    </div>
+
+    <section class="carte bloc"><fx-timeline [commande]="c" /></section>
+
+    <div class="disposition">
+      <!-- Lignes -->
+      <section class="carte bloc">
+        <div class="entete-bloc">
+          <h2>Articles</h2>
+          @if (lignesModifiables()) {
+            <span class="texte-gris petit">Modifiable tant que la commande est « Créée »</span>
+          }
+        </div>
+        <table class="lignes">
+          <tbody>
+            @for (l of c.lignes; track l.id) {
+              <tr>
+                <td>
+                  <strong>{{ l.nomProduit }}</strong><br />
+                  <small class="texte-gris">{{ l.prixUnitaire | prix }} / unité</small>
+                </td>
+                <td class="qte">
+                  @if (lignesModifiables()) {
+                    <button mat-icon-button (click)="changerQuantite(l, l.quantite - 1)" [disabled]="l.quantite <= 1 || action()" aria-label="Moins">
+                      <mat-icon>remove</mat-icon>
+                    </button>
+                    <span>{{ l.quantite }}</span>
+                    <button mat-icon-button (click)="changerQuantite(l, l.quantite + 1)" [disabled]="action()" aria-label="Plus">
+                      <mat-icon>add</mat-icon>
+                    </button>
+                  } @else {
+                    × {{ l.quantite }}
+                  }
+                </td>
+                <td class="montant">{{ l.prixUnitaire * l.quantite | prix }}</td>
+                @if (lignesModifiables()) {
+                  <td>
+                    <button
+                      mat-icon-button
+                      (click)="supprimerLigne(l)"
+                      [disabled]="c.lignes.length <= 1 || action()"
+                      [matTooltip]="c.lignes.length <= 1 ? 'Impossible de supprimer la dernière ligne' : 'Supprimer'"
+                    >
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="total"><span>Total</span><span class="prix">{{ c.montantTotal | prix }}</span></div>
+
+        @if (lignesModifiables()) {
+          <mat-divider />
+          <form [formGroup]="ajoutForm" (ngSubmit)="ajouterLigne()" class="ajout">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="produit">
+              <mat-label>Ajouter un produit</mat-label>
+              <mat-select formControlName="produitId">
+                @for (p of produitsDisponibles(); track p.id) {
+                  <mat-option [value]="p.id">{{ p.nom }} — {{ p.prix | prix }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="quantite">
+              <mat-label>Qté</mat-label>
+              <input matInput type="number" min="1" formControlName="quantite" />
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="ajoutForm.invalid || action()"><mat-icon>add</mat-icon>Ajouter</button>
+          </form>
+        }
+      </section>
+
+      <aside class="colonne">
+        <!-- Livraison -->
+        <section class="carte bloc">
+          <h2>Livraison</h2>
+          <p><mat-icon class="ic">place</mat-icon>{{ c.adresseLivraison }}</p>
+          <p><mat-icon class="ic">payments</mat-icon>{{ c.modePaiement | libelle }}</p>
+          @if (c.dateLivraison) {
+            <p><mat-icon class="ic">event_available</mat-icon>Livrée le {{ c.dateLivraison | date: 'dd/MM/yyyy HH:mm' }}</p>
+          }
+          @if (livraison(); as liv) {
+            <p><mat-icon class="ic">delivery_dining</mat-icon>Livraison n° {{ liv.id }} : <fx-statut [statut]="liv.statut" /></p>
+            @if (liv.livreur) {
+              <p class="texte-gris petit">Livreur n° {{ liv.livreur.id }} ({{ liv.livreur.typeVehicule | libelle }})</p>
+            }
+            @if (estAdmin()) {
+              <div class="ligne-actions">
+                @if (liv.statut === 'ASSIGNEE') {
+                  <button mat-stroked-button (click)="demarrerLivraison()" [disabled]="action()"><mat-icon>play_arrow</mat-icon>Démarrer</button>
+                }
+                @if (liv.statut === 'EN_COURS') {
+                  <button mat-stroked-button class="contour-succes" (click)="terminerLivraison()" [disabled]="action()">
+                    <mat-icon>done_all</mat-icon>Terminer
+                  </button>
+                }
+              </div>
+            }
+          }
+          @if (peutCreerLivraison()) {
+            <button mat-stroked-button (click)="creerLivraison()" [disabled]="action()">
+              <mat-icon>local_shipping</mat-icon>Créer et assigner la livraison
+            </button>
+          }
+        </section>
+
+        <!-- Paiement -->
+        @if (voitPaiement()) {
+          <section class="carte bloc">
+            <h2>Paiement</h2>
+            @if (paiement(); as p) {
+              <p>Statut : <fx-statut [statut]="p.statut" /></p>
+              <p>Montant : <span class="prix">{{ p.montant | prix }}</span></p>
+              @if (p.datePaiement) {
+                <p class="texte-gris petit">Le {{ p.datePaiement | date: 'dd/MM/yyyy HH:mm' }}</p>
+              }
+              @if (p.compensation; as comp) {
+                <p class="texte-gris petit">Compensation : {{ comp.montant | prix }} ({{ comp.motif }})</p>
+              }
+            } @else {
+              <p class="texte-gris">Aucun paiement enregistré.</p>
+            }
+            @if (peutConfirmerPaiement()) {
+              <button mat-flat-button class="btn-vert pleine-largeur" (click)="confirmerPaiement()" [disabled]="action()">
+                <mat-icon>verified</mat-icon>Confirmer le paiement
+              </button>
+            }
+            @if (peutPayer()) {
+              <button mat-flat-button class="btn-vert pleine-largeur" (click)="payer()" [disabled]="action()">
+                <mat-icon>lock</mat-icon>Payer {{ c.montantTotal | prix }}
+              </button>
+            }
+          </section>
+        }
+
+        <!-- Annulation -->
+        @if (annulation(); as a) {
+          <section class="carte bloc annulation">
+            <h2>Annulation</h2>
+            <p>« {{ a.motif }} »</p>
+            <p class="texte-gris petit">Le {{ a.dateAnnulation | date: 'dd/MM/yyyy HH:mm' }}</p>
+            @if (estClientOuAdmin()) {
+              <button mat-button (click)="modifierMotif(a)"><mat-icon>edit</mat-icon>Modifier le motif</button>
+            }
+          </section>
+        }
+
+        <!-- Actions -->
+        @if (peutAnnuler() || transitions().length || estAdmin()) {
+          <section class="carte bloc">
+            <h2>Actions</h2>
+            <div class="ligne-actions">
+              @if (transitions().length) {
+                <button mat-flat-button [matMenuTriggerFor]="menuStatut" [disabled]="action()">
+                  <mat-icon>sync_alt</mat-icon>Changer le statut
+                </button>
+                <mat-menu #menuStatut="matMenu">
+                  @for (s of transitions(); track s) {
+                    <button mat-menu-item (click)="changerStatut(s)"><fx-statut [statut]="s" /></button>
+                  }
+                </mat-menu>
+              }
+              @if (peutAnnuler()) {
+                <button mat-stroked-button class="annuler" (click)="annuler()" [disabled]="action()">
+                  <mat-icon>cancel</mat-icon>Annuler la commande
+                </button>
+              }
+              @if (estAdmin()) {
+                <button mat-stroked-button class="contour-danger" (click)="supprimer()" [disabled]="action()">
+                  <mat-icon>delete_forever</mat-icon>Supprimer
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </aside>
+    </div>
+  } @else {
+    <fx-vide icone="search_off" message="Commande introuvable ou inaccessible">
+      <a mat-flat-button routerLink="/">Retour à l'accueil</a>
+    </fx-vide>
+  }
+</div>

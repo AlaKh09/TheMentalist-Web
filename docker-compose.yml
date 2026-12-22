@@ -322,6 +322,18 @@ services:
       SPRING_DATASOURCE_USERNAME: portefeuille
       SPRING_DATASOURCE_PASSWORD: portefeuille
 
+  # ======================= Frontend =======================
+
+  # Angular servi par nginx ; /api, /restaurants, /produits relayés vers api-gateway
+  frontend:
+    build: ./Frontend/foodexpress-app
+    container_name: frontend
+    restart: on-failure
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+
 volumes:
   mysql_data:
   postgres_livraison_data:

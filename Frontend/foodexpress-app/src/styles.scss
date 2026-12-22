@@ -1,0 +1,336 @@
+@use '@angular/material' as mat;
+
+// ===== Palette FoodExpress (thème sombre de la présentation) =====
+:root {
+  --fx-fond: #000000; // fond de page
+  --fx-carte: #151515; // cartes, navbar, dialogues
+  --fx-carte-2: #1d1d1d; // survol, champs, lignes alternées
+  --fx-bordure: #333333;
+  --fx-rouge: #e70013; // couleur principale
+  --fx-rouge-clair: #ff4d5e; // accents, survol
+  --fx-rose: #ffe3e6; // fonds légers
+  --fx-texte: #ffffff;
+  --fx-texte-2: #a8a8a8; // texte secondaire
+  --fx-texte-3: #d6d6d6;
+  --fx-rayon: 16px;
+  --fx-ombre: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+// ===== Thème Angular Material (M3, sombre) =====
+html {
+  color-scheme: dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$red-palette,
+        tertiary: mat.$rose-palette,
+        theme-type: dark,
+      ),
+      typography: Poppins,
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: #e70013,
+      on-primary: #ffffff,
+      primary-container: #5c0008,
+      on-primary-container: #ffe3e6,
+      primary-fixed-dim: #ff4d5e,
+      secondary: #ff4d5e,
+      on-secondary: #ffffff,
+      secondary-container: #3a0a10,
+      on-secondary-container: #ffe3e6,
+      tertiary: #ff4d5e,
+      on-tertiary: #ffffff,
+      error: #ff4d5e,
+      on-error: #ffffff,
+      background: #000000,
+      on-background: #ffffff,
+      surface: #151515,
+      on-surface: #ffffff,
+      on-surface-variant: #a8a8a8,
+      surface-variant: #1d1d1d,
+      surface-container-lowest: #0a0a0a,
+      surface-container-low: #121212,
+      surface-container: #151515,
+      surface-container-high: #1d1d1d,
+      surface-container-highest: #262626,
+      surface-bright: #2a2a2a,
+      surface-dim: #000000,
+      outline: #5c5c5c,
+      outline-variant: #333333,
+      inverse-surface: #262626,
+      inverse-on-surface: #ffffff,
+      inverse-primary: #ff4d5e,
+      corner-medium: 12px,
+      corner-large: 16px,
+      corner-extra-large: 20px,
+    )
+  );
+}
+
+// ===== Base =====
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--fx-fond);
+  color: var(--fx-texte);
+}
+
+a {
+  color: var(--fx-rouge-clair);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  color: var(--fx-texte);
+  font-weight: 700;
+}
+
+::selection {
+  background: var(--fx-rouge);
+  color: #fff;
+}
+
+// ===== Mise en page =====
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+.page-titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.8rem;
+    margin: 0;
+  }
+  // Icône blanche dans un cercle rouge, comme sur les slides
+  h1 mat-icon {
+    @extend %icone-cercle;
+  }
+  p {
+    color: var(--fx-texte-2);
+    margin: 0.2rem 0 0;
+  }
+}
+
+%icone-cercle {
+  color: #fff;
+  background: var(--fx-rouge);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.icone-cercle {
+  @extend %icone-cercle;
+}
+
+.carte {
+  background: var(--fx-carte);
+  border: 1px solid var(--fx-bordure);
+  border-radius: var(--fx-rayon);
+  box-shadow: var(--fx-ombre);
+  padding: 1.5rem;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.ligne-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pleine-largeur {
+  width: 100%;
+}
+
+.form-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 1rem;
+}
+
+.texte-gris {
+  color: var(--fx-texte-2);
+}
+
+.prix {
+  color: var(--fx-rouge-clair);
+  font-weight: 700;
+}
+
+// Encadrés d'information
+.alerte {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  background: rgba(231, 0, 19, 0.1);
+  border: 1px solid rgba(255, 77, 94, 0.45);
+  color: var(--fx-rose);
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+}
+
+// Logo : sigle + « Food » blanc + « Express » rouge
+.logo-texte {
+  font-weight: 700;
+  color: var(--fx-texte);
+  letter-spacing: -0.01em;
+
+  span {
+    color: var(--fx-rouge);
+  }
+}
+
+// ===== Material : lisibilité en sombre =====
+.mat-mdc-card {
+  background: var(--fx-carte) !important;
+  border: 1px solid var(--fx-bordure);
+  border-radius: var(--fx-rayon) !important;
+}
+
+// Tableaux : fond transparent, lignes alternées, survol
+.mat-mdc-table {
+  background: transparent !important;
+}
+
+th.mat-mdc-header-cell {
+  font-weight: 600 !important;
+  color: var(--fx-texte-2) !important;
+  border-bottom-color: var(--fx-bordure) !important;
+}
+
+td.mat-mdc-cell {
+  color: var(--fx-texte-3);
+  border-bottom-color: var(--fx-bordure) !important;
+}
+
+tr.mat-mdc-row:nth-child(even) {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+tr.mat-mdc-row:hover {
+  background: var(--fx-carte-2);
+}
+
+.mat-mdc-paginator {
+  background: transparent !important;
+  color: var(--fx-texte-2) !important;
+}
+
+// Champs : fond légèrement plus clair que la carte
+.mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  background: var(--fx-carte-2);
+  border-radius: 12px;
+}
+
+// Boutons pleins : survol rouge clair
+.mat-mdc-unelevated-button:not(:disabled):hover {
+  --mat-button-filled-container-color: var(--fx-rouge-clair);
+}
+
+.btn-danger.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: #b00010;
+  --mat-button-filled-label-text-color: #fff;
+}
+
+.btn-vert.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: #15803d;
+  --mat-button-filled-label-text-color: #fff;
+}
+
+.btn-vert.mat-mdc-unelevated-button:not(:disabled):hover {
+  --mat-button-filled-container-color: #16a34a;
+}
+
+// Bouton contour « danger » (supprimer, bloquer, refuser)
+.contour-danger.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-label-text-color: var(--fx-rouge-clair);
+  --mat-button-outlined-outline-color: rgba(255, 77, 94, 0.5);
+}
+
+.contour-succes.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-label-text-color: #86efac;
+  --mat-button-outlined-outline-color: rgba(134, 239, 172, 0.45);
+}
+
+// Dialogues, menus : surface carte + bordure
+.mat-mdc-dialog-surface {
+  border: 1px solid var(--fx-bordure);
+}
+
+.mat-mdc-menu-panel {
+  border: 1px solid var(--fx-bordure);
+}
+
+// Chips non sélectionnées lisibles
+.mat-mdc-chip.mat-mdc-standard-chip {
+  --mat-chip-outline-color: var(--fx-bordure);
+  --mat-chip-label-text-color: var(--fx-texte-3);
+}
+
+// Stepper : en-têtes lisibles
+.mat-stepper-vertical,
+.mat-stepper-horizontal {
+  background: transparent !important;
+}
+
+.mat-step-header .mat-step-label {
+  color: var(--fx-texte-2);
+}
+
+.mat-step-header .mat-step-label.mat-step-label-active {
+  color: var(--fx-texte);
+}
+
+// Snackbars
+.snack-erreur {
+  --mat-snack-bar-container-color: #3a0008;
+  --mat-snack-bar-supporting-text-color: #ffe3e6;
+  --mat-snack-bar-button-color: #ff4d5e;
+}
+
+.snack-succes {
+  --mat-snack-bar-container-color: #052e16;
+  --mat-snack-bar-supporting-text-color: #dcfce7;
+  --mat-snack-bar-button-color: #86efac;
+}
+
+// Barre de défilement sombre
+* {
+  scrollbar-color: #3a3a3a transparent;
+}

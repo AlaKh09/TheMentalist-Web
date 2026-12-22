@@ -1,6 +1,7 @@
 {
   "realm": "foodexpress",
   "enabled": true,
+  "accessTokenLifespan": 900,
   "roles": {
     "realm": [
       {
@@ -37,7 +38,8 @@
         "http://localhost:4200/*"
       ],
       "webOrigins": [
-        "+"
+        "+",
+        "http://localhost:4200"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
