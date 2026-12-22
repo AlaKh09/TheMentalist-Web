@@ -20,6 +20,11 @@ public class GlobalExceptionHandler {
         return creerReponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
+    @ExceptionHandler(AccesInterditException.class)
+    public ResponseEntity<ErreurResponse> accesInterdit(AccesInterditException exception) {
+        return creerReponse(HttpStatus.FORBIDDEN, exception.getMessage());
+    }
+
     @ExceptionHandler(ConflitException.class)
     public ResponseEntity<ErreurResponse> gererConflit(ConflitException exception) {
         return creerReponse(HttpStatus.CONFLICT, exception.getMessage());

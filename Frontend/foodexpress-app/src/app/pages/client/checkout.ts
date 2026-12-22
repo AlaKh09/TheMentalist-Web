@@ -194,6 +194,7 @@ export class CheckoutPage {
   });
 
   constructor() {
+    void this.panier.verifier();
     void this.chargerAdresses();
   }
 

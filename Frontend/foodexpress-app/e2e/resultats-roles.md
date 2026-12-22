@@ -1,0 +1,32 @@
+| Rôle | Page | Résultat | Cause |
+|---|---|---|---|
+| client1 | / | OK |  |
+| client1 | /restos | OK |  |
+| client1 | /client/commandes | OK |  |
+| client1 | /client/panier | OK |  |
+| client1 | /client/profil | OK |  |
+| resto1 | / | OK |  |
+| resto1 | /restos | OK |  |
+| resto1 | /restaurateur/restaurants | OK |  |
+| resto1 | /restaurateur/produits | OK |  |
+| resto1 | /restaurateur/commandes | OK |  |
+| resto1 | /client/profil | OK |  |
+| livreur1 | / | OK |  |
+| livreur1 | /restos | OK |  |
+| livreur1 | /livreur/livraisons | OK |  |
+| livreur1 | /livreur/portefeuille | OK |  |
+| livreur1 | /client/profil | OK |  |
+| admin1 | / | OK |  |
+| admin1 | /restos | OK |  |
+| admin1 | /admin | OK |  |
+| admin1 | /admin/utilisateurs | OK |  |
+| admin1 | /admin/restaurants | OK |  |
+| admin1 | /admin/produits | OK |  |
+| admin1 | /admin/commandes | OK |  |
+| admin1 | /admin/commandes/nouvelle | OK |  |
+| admin1 | /admin/annulations | OK |  |
+| admin1 | /admin/paiements | OK |  |
+| admin1 | /admin/livraisons | OK |  |
+| admin1 | /admin/livreurs | OK |  |
+| admin1 | /admin/portefeuilles | OK |  |
+| admin1 | /client/profil | OK |  |

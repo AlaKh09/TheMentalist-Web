@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -117,14 +118,19 @@ public class CommandeService {
             commandes = commandeRepository.findAll();
         }
 
+        // RESTAURATEUR : uniquement les commandes de ses restaurants
+        Set<Long> restaurantsAutorises = accesCommandeService.restaurantsAutorises();
         return commandes.stream()
                 .filter(commande -> restaurantId == null || restaurantId.equals(commande.getRestaurantId()))
+                .filter(commande -> restaurantsAutorises == null
+                        || restaurantsAutorises.contains(commande.getRestaurantId()))
                 .map(CommandeResponse::from)
                 .toList();
     }
 
     public CommandeResponse changerStatut(Long id, StatutCommande nouveauStatut) {
-        Commande commande = trouverEntite(id);
+        // RESTAURATEUR : 403 si la commande n'est pas d'un de ses restaurants
+        Commande commande = trouverEntiteAutorisee(id);
         if (nouveauStatut == StatutCommande.ANNULEE
                 || !commande.getStatut().peutPasserA(nouveauStatut)) {
             throw new TransitionInvalideException(

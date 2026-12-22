@@ -32,7 +32,6 @@ export interface MotifData {
       <button mat-flat-button class="btn-danger" (click)="valider()">{{ data.confirmer ?? 'Valider' }}</button>
     </mat-dialog-actions>
   `,
-  styles: `.pleine-largeur { width: min(420px, 75vw); }`,
 })
 export class MotifDialog {
   protected readonly data = inject<MotifData>(MAT_DIALOG_DATA);

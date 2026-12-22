@@ -75,7 +75,7 @@ type Ligne = Record<string, unknown>;
             </td>
           </ng-container>
         }
-        <ng-container matColumnDef="actions">
+        <ng-container matColumnDef="actions" stickyEnd>
           <th mat-header-cell *matHeaderCellDef></th>
           <td mat-cell *matCellDef="let ligne" class="actions">
             @if (actions(); as tpl) {
@@ -100,10 +100,16 @@ type Ligne = Record<string, unknown>;
       align-items: center;
       margin-bottom: 1rem;
     }
+    :host { display: block; min-width: 0; max-width: 100%; }
+    .filtres mat-form-field { flex: 1 1 200px; min-width: 0; max-width: 320px; }
     .compteur { color: var(--fx-texte-2); margin-left: auto; }
-    .table-conteneur { overflow-x: auto; }
+    /* Défilement horizontal uniquement dans le tableau (petit écran) */
+    .table-conteneur { overflow-x: auto; max-width: 100%; }
     table { width: 100%; }
+    td.mat-mdc-cell, th.mat-mdc-header-cell { white-space: nowrap; }
+    /* Colonne d'actions toujours visible (collée à droite) */
     .actions { text-align: right; white-space: nowrap; }
+    /* fond et ombre de la colonne collée : voir styles.scss (.mat-mdc-table-sticky-border-elem-right) */
     .aucun { padding: 2rem; text-align: center; color: var(--fx-texte-2); }
   `,
 })

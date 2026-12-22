@@ -14,6 +14,20 @@ export interface ProduitResponse {
   restaurantId: number | null;
 }
 
+/**
+ * Statut à afficher : le backend met disponibilite=false quand le stock est à 0
+ * (statut RUPTURE_DE_STOCK), il faut donc tester la rupture avant la disponibilité.
+ */
+export function statutProduit(p: Pick<ProduitResponse, 'statut' | 'disponibilite'>): StatutProduit {
+  if (p.statut === 'RUPTURE_DE_STOCK') return 'RUPTURE_DE_STOCK';
+  return p.disponibilite ? 'DISPONIBLE' : 'INDISPONIBLE';
+}
+
+/** Commandable : disponible et pas en rupture */
+export function produitCommandable(p: Pick<ProduitResponse, 'statut' | 'disponibilite'>): boolean {
+  return statutProduit(p) === 'DISPONIBLE';
+}
+
 export interface ProduitRequest {
   nom: string;
   quantite: number;

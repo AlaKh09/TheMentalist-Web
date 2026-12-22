@@ -62,6 +62,7 @@
   ],
   "users": [
     {
+      "id": "d4b45d15-b437-4f86-9c93-5f2e80fefef2",
       "username": "client1",
       "enabled": true,
       "emailVerified": true,
@@ -80,6 +81,7 @@
       ]
     },
     {
+      "id": "1e77d982-66bc-40c5-a2df-63de102aa441",
       "username": "resto1",
       "enabled": true,
       "emailVerified": true,
@@ -98,6 +100,7 @@
       ]
     },
     {
+      "id": "50059f9f-b84d-4393-917b-2eb766349cf3",
       "username": "livreur1",
       "enabled": true,
       "emailVerified": true,
@@ -116,6 +119,7 @@
       ]
     },
     {
+      "id": "6501be93-2a44-466b-92b4-95b947332d26",
       "username": "admin1",
       "enabled": true,
       "emailVerified": true,

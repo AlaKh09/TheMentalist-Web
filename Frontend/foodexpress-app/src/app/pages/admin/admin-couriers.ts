@@ -32,17 +32,18 @@ interface LivreurDialogData {
     <h2 mat-dialog-title>{{ data.livreur ? 'Modifier le livreur n° ' + data.livreur.id : 'Nouveau livreur' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="formulaire">
-        <mat-form-field appearance="outline">
-          <mat-label>Compte utilisateur (clientid)</mat-label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="avec-aide">
+          <mat-label>Compte</mat-label>
           @if (data.utilisateurs.length) {
             <mat-select formControlName="clientid">
               @for (u of data.utilisateurs; track u.iduser) {
-                <mat-option [value]="u.iduser">n° {{ u.iduser }} — {{ u.prenom }} {{ u.nom }} ({{ u.email }})</mat-option>
+                <mat-option [value]="u.iduser">{{ u.prenom }} {{ u.nom }} ({{ u.email }})</mat-option>
               }
             </mat-select>
           } @else {
             <input matInput type="number" formControlName="clientid" />
           }
+          <mat-hint>Utilisateur qui se connecte comme ce livreur</mat-hint>
           <mat-error>Le compte est obligatoire</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -71,7 +72,6 @@ interface LivreurDialogData {
       <button mat-flat-button (click)="valider()">{{ data.livreur ? 'Enregistrer' : 'Créer' }}</button>
     </mat-dialog-actions>
   `,
-  styles: `.formulaire { display: flex; flex-direction: column; min-width: min(480px, 80vw); padding-top: 0.5rem; }`,
 })
 export class LivreurFormDialog {
   protected readonly data = inject<LivreurDialogData>(MAT_DIALOG_DATA);

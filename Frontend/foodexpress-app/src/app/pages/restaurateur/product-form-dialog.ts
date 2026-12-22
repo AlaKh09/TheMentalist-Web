@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ProduitRequest, ProduitResponse } from '../../models';
@@ -15,7 +16,7 @@ export interface ProduitDialogData {
 /** Création / modification d'un produit (ProduitRequest) */
 @Component({
   selector: 'fx-product-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule],
   template: `
     <h2 mat-dialog-title>{{ data.produit ? 'Modifier le produit' : 'Nouveau produit' }}</h2>
     <mat-dialog-content>
@@ -42,6 +43,9 @@ export interface ProduitDialogData {
           <textarea matInput formControlName="description" rows="3"></textarea>
         </mat-form-field>
         <mat-slide-toggle formControlName="disponibilite">Disponible à la commande</mat-slide-toggle>
+        @if (stockVide()) {
+          <p class="rupture" role="status"><mat-icon>inventory_2</mat-icon>Stock à 0 : le produit sera en rupture de stock</p>
+        }
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -49,7 +53,10 @@ export interface ProduitDialogData {
       <button mat-flat-button (click)="valider()">{{ data.produit ? 'Enregistrer' : 'Créer' }}</button>
     </mat-dialog-actions>
   `,
-  styles: `.formulaire { display: flex; flex-direction: column; min-width: min(520px, 80vw); padding: 0.5rem 0 1rem; }`,
+  styles: `
+    .rupture { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0; color: #fdba74; font-size: 0.85rem; }
+    .rupture mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  `,
 })
 export class ProductFormDialog {
   protected readonly data = inject<ProduitDialogData>(MAT_DIALOG_DATA);
@@ -62,6 +69,28 @@ export class ProductFormDialog {
     description: [this.data.produit?.description ?? ''],
     disponibilite: [this.data.produit?.disponibilite ?? true],
   });
+
+  /** Stock à 0 : le backend force disponibilite=false (RUPTURE_DE_STOCK), l'interrupteur est désactivé */
+  protected readonly stockVide = signal(false);
+  private disponibiliteAvantRupture = this.form.controls.disponibilite.value;
+
+  constructor() {
+    const appliquer = (quantite: number | null) => {
+      const vide = quantite !== null && `${quantite}` !== '' && Number(quantite) === 0;
+      const toggle = this.form.controls.disponibilite;
+      if (vide && !this.stockVide()) {
+        this.disponibiliteAvantRupture = toggle.value;
+        toggle.setValue(false);
+        toggle.disable();
+      } else if (!vide && this.stockVide()) {
+        toggle.enable();
+        toggle.setValue(this.disponibiliteAvantRupture);
+      }
+      this.stockVide.set(vide);
+    };
+    appliquer(this.form.controls.quantite.value);
+    this.form.controls.quantite.valueChanges.subscribe(appliquer);
+  }
 
   protected valider(): void {
     if (this.form.invalid) {

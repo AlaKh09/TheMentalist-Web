@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { silencieux } from '../core/interceptors/http-context';
 import { ProduitRequest, ProduitResponse, RestaurantRequest, RestaurantResponse } from '../models';
 
 /** restaurant-microservice : /restaurants/**, /produits/** */
@@ -14,6 +15,15 @@ export class RestaurantService {
 
   trouver(id: number): Observable<RestaurantResponse> {
     return this.http.get<RestaurantResponse>(`/restaurants/${id}`);
+  }
+
+  /** Erreurs silencieuses : utilisé par la vérification du panier, qui gère 404 elle-même */
+  trouverSilencieux(id: number): Observable<RestaurantResponse> {
+    return this.http.get<RestaurantResponse>(`/restaurants/${id}`, silencieux());
+  }
+
+  produit(id: number): Observable<ProduitResponse> {
+    return this.http.get<ProduitResponse>(`/produits/${id}`, silencieux());
   }
 
   produits(restaurantId: number): Observable<ProduitResponse[]> {

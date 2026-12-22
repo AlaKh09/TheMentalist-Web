@@ -1,5 +1,9 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { LigneRequest, ProduitResponse, RestaurantResponse } from '../models';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { NotificationService } from '../core/notification.service';
+import { LigneRequest, ProduitResponse, RestaurantResponse, produitCommandable } from '../models';
+import { RestaurantService } from './restaurant.service';
 
 export interface ArticlePanier {
   produit: ProduitResponse;
@@ -18,7 +22,10 @@ const VIDE: EtatPanier = { restaurantId: null, restaurantNom: null, articles: []
 /** Panier d'UN seul restaurant, conservé dans le localStorage */
 @Injectable({ providedIn: 'root' })
 export class PanierService {
+  private readonly restaurantService = inject(RestaurantService);
+  private readonly notification = inject(NotificationService);
   private readonly etat = signal<EtatPanier>(this.charger());
+  private verificationEnCours: Promise<void> | null = null;
 
   readonly articles = computed(() => this.etat().articles);
   readonly restaurantId = computed(() => this.etat().restaurantId);
@@ -63,6 +70,64 @@ export class PanierService {
     this.mettreAJour(VIDE);
   }
 
+  /**
+   * Revérifie le panier auprès de l'API (GET /restaurants/{id} puis GET /produits/{id}) :
+   * - restaurant supprimé (404) : panier vidé ;
+   * - produit supprimé (404), indisponible ou en rupture : retiré, avec un message ;
+   * - sinon le produit est mis à jour (prix, stock) avec la version du serveur.
+   * Une autre erreur (réseau, 5xx) ne retire rien : le panier reste tel quel.
+   */
+  verifier(): Promise<void> {
+    this.verificationEnCours ??= this.executerVerification().finally(() => (this.verificationEnCours = null));
+    return this.verificationEnCours;
+  }
+
+  private async executerVerification(): Promise<void> {
+    const { restaurantId, restaurantNom, articles } = this.etat();
+    if (restaurantId === null || articles.length === 0) return;
+
+    try {
+      await firstValueFrom(this.restaurantService.trouverSilencieux(restaurantId));
+    } catch (e) {
+      if (introuvable(e)) {
+        this.vider();
+        this.notification.info(`${restaurantNom ?? 'Le restaurant'} n’existe plus : le panier a été vidé`);
+      }
+      return;
+    }
+
+    const resultats = await Promise.all(
+      articles.map(async (a) => {
+        try {
+          return { a, frais: await firstValueFrom(this.restaurantService.produit(a.produit.id)), retire: false };
+        } catch (e) {
+          return { a, frais: null, retire: introuvable(e) };
+        }
+      }),
+    );
+
+    const retires: string[] = [];
+    for (const { a, frais, retire } of resultats) {
+      if (retire || (frais && !produitCommandable(frais))) {
+        retires.push(a.produit.nom);
+        this.retirer(a.produit.id);
+      } else if (frais) {
+        this.remplacerProduit(frais);
+      }
+    }
+    if (retires.length) {
+      const sujet = retires.length === 1 ? `${retires[0]} a été retiré` : `${retires.join(', ')} ont été retirés`;
+      this.notification.info(`${sujet} du panier : produit plus disponible`);
+    }
+  }
+
+  private remplacerProduit(produit: ProduitResponse): void {
+    const etat = this.etat();
+    if (!etat.articles.some((a) => a.produit.id === produit.id)) return;
+    const articles = etat.articles.map((a) => (a.produit.id === produit.id ? { ...a, produit } : a));
+    this.mettreAJour({ ...etat, articles });
+  }
+
   lignes(): LigneRequest[] {
     return this.articles().map((a) => ({ produitId: a.produit.id, quantite: a.quantite }));
   }
@@ -86,4 +151,8 @@ export class PanierService {
       return VIDE;
     }
   }
+}
+
+function introuvable(e: unknown): boolean {
+  return e instanceof HttpErrorResponse && e.status === 404;
 }

@@ -19,7 +19,7 @@ const COULEURS: Record<string, string> = {
   EN_ATTENTE_VALIDATION: 'orange',
   DISPONIBLE: 'vert',
   INDISPONIBLE: 'gris',
-  RUPTURE_DE_STOCK: 'rouge',
+  RUPTURE_DE_STOCK: 'orange',
   ACTIF: 'vert',
   BLOQUE: 'rouge',
 };

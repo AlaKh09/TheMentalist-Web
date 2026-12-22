@@ -42,7 +42,7 @@ const STATUTS: StatutUtilisateur[] = ['ACTIF', 'BLOQUE'];
         </div>
         <div class="form-grille">
           <mat-form-field appearance="outline">
-            <mat-label>Rôle (user-service)</mat-label>
+            <mat-label>Rôle</mat-label>
             <mat-select formControlName="role">
               @for (r of roles; track r) {
                 <mat-option [value]="r">{{ r | libelle }}</mat-option>
@@ -67,7 +67,6 @@ const STATUTS: StatutUtilisateur[] = ['ACTIF', 'BLOQUE'];
     </mat-dialog-actions>
   `,
   styles: `
-    .formulaire { display: flex; flex-direction: column; min-width: min(560px, 80vw); padding-top: 0.5rem; }
     .note { font-size: 0.8rem; margin: 0; }
   `,
 })

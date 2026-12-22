@@ -2,6 +2,7 @@ package com.thementalist.portefeuille.controller;
 
 import com.thementalist.portefeuille.dto.PortefeuilleRequest;
 import com.thementalist.portefeuille.dto.PortefeuilleResponse;
+import com.thementalist.portefeuille.service.AccesPortefeuilleService;
 import com.thementalist.portefeuille.service.PortefeuilleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,7 +27,10 @@ import java.util.List;
 public class PortefeuilleController {
     private final PortefeuilleService portefeuilleService;
 
-    public PortefeuilleController(PortefeuilleService portefeuilleService) {
+    private final AccesPortefeuilleService acces;
+
+    public PortefeuilleController(PortefeuilleService portefeuilleService, AccesPortefeuilleService acces) {
+        this.acces = acces;
         this.portefeuilleService = portefeuilleService;
     }
 
@@ -48,7 +52,8 @@ public class PortefeuilleController {
     @Operation(summary = "Lister les portefeuilles")
     @ApiResponse(responseCode = "200", description = "Liste des portefeuilles")
     public ResponseEntity<List<PortefeuilleResponse>> lister() {
-        return ResponseEntity.ok(portefeuilleService.lister());
+        // LIVREUR : uniquement son portefeuille
+        return ResponseEntity.ok(acces.filtrer(portefeuilleService.lister()));
     }
 
     @GetMapping("/{livreurId}")
@@ -56,6 +61,7 @@ public class PortefeuilleController {
     @ApiResponse(responseCode = "200", description = "Portefeuille trouvé")
     @ApiResponse(responseCode = "404", description = "Aucun portefeuille pour ce livreur")
     public ResponseEntity<PortefeuilleResponse> trouver(@PathVariable("livreurId") Long livreurId) {
+        acces.verifier(livreurId);
         return ResponseEntity.ok(portefeuilleService.trouverParLivreur(livreurId));
     }
 

@@ -27,6 +27,12 @@ export interface GainsResponse {
   fin: string | null;
 }
 
+/** POST /api/portefeuilles/{livreurId}/ajustements : montant positif (crédit) ou négatif (débit), jamais 0 */
+export interface AjustementRequest {
+  montant: number;
+  motif: string;
+}
+
 export interface RetraitRequest {
   montant: number;
   description?: string | null;

@@ -7,7 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notification.service';
-import { ProduitRequest, ProduitResponse, RestaurantResponse } from '../../models';
+import { ProduitRequest, ProduitResponse, RestaurantResponse, statutProduit } from '../../models';
 import { RestaurantService } from '../../services/restaurant.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state';
@@ -24,7 +24,7 @@ import { ProductFormDialog } from './product-form-dialog';
       <div class="page-titre">
         <div>
           <h1><mat-icon>lunch_dining</mat-icon>{{ auth.estAdmin() ? 'Produits' : 'Mes produits' }}</h1>
-          <p>{{ auth.estAdmin() ? 'Le menu de n'importe quel restaurant' : 'Le menu de vos restaurants' }}</p>
+          <p>{{ auth.estAdmin() ? 'Le menu de n’importe quel restaurant' : 'Le menu de vos restaurants' }}</p>
         </div>
         @if (restaurantChoisi()) {
           <button mat-flat-button (click)="ouvrir()"><mat-icon>add</mat-icon>Nouveau produit</button>
@@ -74,7 +74,7 @@ import { ProductFormDialog } from './product-form-dialog';
               </ng-container>
               <ng-container matColumnDef="statut">
                 <th mat-header-cell *matHeaderCellDef>Statut</th>
-                <td mat-cell *matCellDef="let p"><fx-statut [statut]="p.disponibilite ? (p.statut ?? 'DISPONIBLE') : 'INDISPONIBLE'" /></td>
+                <td mat-cell *matCellDef="let p"><fx-statut [statut]="statutProduit(p)" /></td>
               </ng-container>
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef></th>
@@ -99,6 +99,7 @@ import { ProductFormDialog } from './product-form-dialog';
   `,
 })
 export class MyProductsPage {
+  protected readonly statutProduit = statutProduit;
   /** ?restaurant=ID (lien depuis « Mes restaurants ») */
   readonly restaurant = input<string>();
 

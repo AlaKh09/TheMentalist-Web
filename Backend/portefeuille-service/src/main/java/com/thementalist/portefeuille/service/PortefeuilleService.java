@@ -1,5 +1,7 @@
 package com.thementalist.portefeuille.service;
 
+import com.thementalist.portefeuille.client.LivreurClient;
+import com.thementalist.portefeuille.client.LivreurDto;
 import com.thementalist.portefeuille.client.UtilisateurClient;
 import com.thementalist.portefeuille.client.UtilisateurDto;
 import com.thementalist.portefeuille.dto.AjustementRequest;
@@ -21,6 +23,7 @@ import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,17 +49,20 @@ public class PortefeuilleService {
     private final PortefeuilleRepository portefeuilleRepository;
     private final TransactionRepository transactionRepository;
     private final UtilisateurClient utilisateurClient;
+    private final LivreurClient livreurClient;
     private final boolean verifierLivreur;
 
     public PortefeuilleService(
             PortefeuilleRepository portefeuilleRepository,
             TransactionRepository transactionRepository,
             UtilisateurClient utilisateurClient,
+            LivreurClient livreurClient,
             @Value("${portefeuille.verifier-livreur:false}") boolean verifierLivreur
     ) {
         this.portefeuilleRepository = portefeuilleRepository;
         this.transactionRepository = transactionRepository;
         this.utilisateurClient = utilisateurClient;
+        this.livreurClient = livreurClient;
         this.verifierLivreur = verifierLivreur;
     }
 
@@ -220,21 +226,53 @@ public class PortefeuilleService {
         return TransactionResponse.from(transaction);
     }
 
+    /**
+     * livreurId = id de l'entité Livreur (livraison-service), pas l'iduser du user-service :
+     * 1) livraison-service GET /api/livreurs/{livreurId} -> clientid (iduser) ;
+     * 2) user-service GET /api/User/afficheruser/{clientid} -> statut.
+     * Si clientid est absent et que l'appelant est le LIVREUR lui-même : GET /api/User/me.
+     * Les deux appels relaient le jeton de la requête (FeignConfig).
+     */
     private void verifierLivreur(Long livreurId) {
-        UtilisateurDto livreur;
+        LivreurDto livreurLivraison;
         try {
-            livreur = utilisateurClient.trouverUtilisateur(livreurId);
+            livreurLivraison = livreurClient.trouverLivreur(livreurId);
         } catch (FeignException.NotFound exception) {
             throw new RessourceIntrouvableException("Livreur introuvable: " + livreurId);
+        } catch (FeignException exception) {
+            throw new ServiceIndisponibleException("Le service livraison est indisponible");
+        }
+        if (livreurLivraison == null) {
+            throw new RessourceIntrouvableException("Livreur introuvable: " + livreurId);
+        }
+
+        UtilisateurDto livreur;
+        try {
+            if (livreurLivraison.clientid() != null) {
+                livreur = utilisateurClient.trouverUtilisateur(livreurLivraison.clientid());
+            } else if (appelantALeRole("ROLE_LIVREUR")) {
+                livreur = utilisateurClient.moi();
+            } else {
+                log.warn("Livreur {} sans compte utilisateur (clientid) : statut non vérifié", livreurId);
+                return;
+            }
+        } catch (FeignException.NotFound exception) {
+            throw new RessourceIntrouvableException("Compte utilisateur du livreur introuvable: " + livreurId);
         } catch (FeignException exception) {
             throw new ServiceIndisponibleException("Le service utilisateur est indisponible");
         }
         if (livreur == null) {
-            throw new RessourceIntrouvableException("Livreur introuvable: " + livreurId);
+            throw new RessourceIntrouvableException("Compte utilisateur du livreur introuvable: " + livreurId);
         }
         if ("Bloque".equalsIgnoreCase(livreur.statut())) {
             throw new ConflitException("Livreur bloqué : retrait impossible");
         }
+    }
+
+    private static boolean appelantALeRole(String role) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> role.equals(authority.getAuthority()));
     }
 
     private PortefeuilleResponse versResponse(Portefeuille portefeuille) {

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -50,6 +51,15 @@ public class AnnulationCommandeService {
                     .map(AnnulationResponse::from)
                     .toList();
         }
+        Set<Long> restaurantsAutorises = accesCommandeService.restaurantsAutorises();
+        if (restaurantsAutorises != null) {
+            // RESTAURATEUR : uniquement les annulations des commandes de ses restaurants
+            return annulationRepository.findAll().stream()
+                    .filter(annulation -> restaurantsAutorises.contains(annulation.getCommande().getRestaurantId()))
+                    .map(AnnulationResponse::from)
+                    .toList();
+        }
+        // ADMIN, LIVREUR : tout
         return annulationRepository.findAll().stream()
                 .map(AnnulationResponse::from)
                 .toList();

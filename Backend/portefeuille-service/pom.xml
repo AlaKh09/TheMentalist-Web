@@ -62,6 +62,16 @@
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
 
+        <!-- Sécurité Keycloak (JWT), versions gérées par Spring Boot -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
         <!-- Springdoc OpenAPI / Swagger UI pour Spring Boot 4.x (même version que restaurant) -->
         <dependency>
             <groupId>org.springdoc</groupId>

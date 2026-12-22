@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { RestaurantRequest, RestaurantResponse, StatutRestaurant, UserResponse } from '../../models';
 import { LibellePipe } from '../../shared/pipes/libelle.pipe';
 
@@ -20,7 +21,7 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
 /** Création / modification d'un restaurant (RestaurantRequest) */
 @Component({
   selector: 'fx-restaurant-form',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, LibellePipe],
+  imports: [ReactiveFormsModule, TextFieldModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, LibellePipe],
   template: `
     <h2 mat-dialog-title>{{ restaurant ? 'Modifier le restaurant' : 'Nouveau restaurant' }}</h2>
     <mat-dialog-content>
@@ -28,7 +29,7 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
         <mat-form-field appearance="outline">
           <mat-label>Nom</mat-label>
           <input matInput formControlName="nom" maxlength="100" />
-          <mat-error>Le nom est obligatoire (100 caractères max.)</mat-error>
+          <mat-error>Nom obligatoire (100 caractères max.)</mat-error>
         </mat-form-field>
         <div class="form-grille">
           <mat-form-field appearance="outline">
@@ -54,16 +55,21 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
 
         @if (data.admin) {
           <div class="form-grille">
-            <mat-form-field appearance="outline">
-              <mat-label>Propriétaire (partenaire)</mat-label>
-              @if (data.utilisateurs?.length) {
+            <!-- dynamic : l'aide peut passer sur deux lignes sans chevaucher le champ suivant -->
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="avec-aide">
+              <mat-label>Propriétaire</mat-label>
+              @if (proprietaires.length) {
                 <mat-select formControlName="partenaireId">
-                  @for (u of data.utilisateurs; track u.iduser) {
-                    <mat-option [value]="u.iduser">n° {{ u.iduser }} — {{ u.prenom }} {{ u.nom }} ({{ u.email }})</mat-option>
+                  @for (u of proprietaires; track u.iduser) {
+                    <mat-option [value]="u.iduser">{{ libelleUtilisateur(u) }}</mat-option>
                   }
                 </mat-select>
               } @else {
-                <input matInput type="number" formControlName="partenaireId" />
+                <!-- Aucun RESTAURATEUR : message à la place d'une liste vide -->
+                <textarea matInput readonly cdkTextareaAutosize class="aucun" [value]="messageAucun"></textarea>
+              }
+              @if (proprietaires.length) {
+                <mat-hint>Compte restaurateur qui gère ce restaurant</mat-hint>
               }
               <mat-error>Le propriétaire est obligatoire</mat-error>
             </mat-form-field>
@@ -88,8 +94,8 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
     </mat-dialog-actions>
   `,
   styles: `
-    .formulaire { display: flex; flex-direction: column; min-width: min(560px, 80vw); padding-top: 0.5rem; }
     .note { font-size: 0.85rem; }
+    .aucun { color: var(--fx-rose); resize: none; }
   `,
 })
 export class RestaurantFormDialog {
@@ -97,6 +103,18 @@ export class RestaurantFormDialog {
   private readonly ref = inject(MatDialogRef<RestaurantFormDialog, RestaurantRequest>);
   protected readonly restaurant = this.data.restaurant;
   protected readonly statuts = STATUTS;
+  protected readonly messageAucun =
+    "Aucun restaurateur : modifiez le rôle d'un utilisateur dans Gestion → Utilisateurs";
+
+  /** Utilisateurs RESTAURATEUR, plus le propriétaire actuel s'il n'a pas ce rôle (pour garder la valeur) */
+  protected readonly proprietaires: UserResponse[] = (this.data.utilisateurs ?? []).filter(
+    (u) => u.role === 'RESTAURATEUR' || u.iduser === this.restaurant?.partenaireId,
+  );
+
+  protected libelleUtilisateur(u: UserResponse): string {
+    const nom = `${u.prenom ?? ''} ${u.nom ?? ''}`.trim() || `Utilisateur n° ${u.iduser}`;
+    return u.email ? `${nom} (${u.email})` : nom;
+  }
 
   protected readonly form = inject(FormBuilder).group({
     nom: [this.restaurant?.nom ?? '', [Validators.required, Validators.maxLength(100)]],

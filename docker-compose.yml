@@ -158,8 +158,17 @@ services:
       KC_HOSTNAME: http://localhost:8090
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # /health/ready sur le port de management 9000 (interne, non publié)
+      KC_HEALTH_ENABLED: "true"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+    # Pas de curl/wget dans l'image : requête HTTP en bash via /dev/tcp
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   # ======================= Services applicatifs =======================
 
@@ -172,6 +181,12 @@ services:
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: eureka-server
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
 
   api-gateway:
     build: ./Backend/api-gateway
@@ -181,9 +196,15 @@ services:
       - "8096:8096"
     depends_on:
       eureka-server:
-        condition: service_started
+        condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8096/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: api-gateway
@@ -201,9 +222,15 @@ services:
       mysql:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: user-service
@@ -228,9 +255,16 @@ services:
       rabbitmq:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
+    # Pas d'actuator dans ce service : GET /restaurants (public) prouve que l'API et la base répondent
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8082/restaurants"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: restaurant-microservice
@@ -252,9 +286,15 @@ services:
       rabbitmq:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: commande-service
@@ -274,9 +314,16 @@ services:
       rabbitmq:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
       keycloak:
-        condition: service_started
+        condition: service_healthy
+    # /actuator/health exige un jeton dans ce service : /v3/api-docs (public) prouve que l'API répond
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8084/v3/api-docs"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: paiement-service
@@ -293,7 +340,13 @@ services:
       postgres-livraison:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: livraison-service
@@ -314,7 +367,13 @@ services:
       rabbitmq:
         condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8086/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: portefeuille-service
@@ -332,7 +391,14 @@ services:
     ports:
       - "4200:80"
     depends_on:
-      - api-gateway
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
   mysql_data:

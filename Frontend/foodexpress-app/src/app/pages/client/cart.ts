@@ -90,4 +90,9 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 })
 export class CartPage {
   protected readonly panier = inject(PanierService);
+
+  constructor() {
+    // Produits supprimés, indisponibles ou en rupture retirés ; restaurant supprimé : panier vidé
+    void this.panier.verifier();
+  }
 }

@@ -5,6 +5,7 @@ import com.thementalist.portefeuille.dto.GainRequest;
 import com.thementalist.portefeuille.dto.GainsResponse;
 import com.thementalist.portefeuille.dto.RetraitRequest;
 import com.thementalist.portefeuille.dto.TransactionResponse;
+import com.thementalist.portefeuille.service.AccesPortefeuilleService;
 import com.thementalist.portefeuille.service.PortefeuilleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,7 +34,10 @@ import java.util.List;
 public class TransactionController {
     private final PortefeuilleService portefeuilleService;
 
-    public TransactionController(PortefeuilleService portefeuilleService) {
+    private final AccesPortefeuilleService acces;
+
+    public TransactionController(PortefeuilleService portefeuilleService, AccesPortefeuilleService acces) {
+        this.acces = acces;
         this.portefeuilleService = portefeuilleService;
     }
 
@@ -42,6 +46,7 @@ public class TransactionController {
     @ApiResponse(responseCode = "200", description = "Liste des transactions")
     @ApiResponse(responseCode = "404", description = "Aucun portefeuille pour ce livreur")
     public ResponseEntity<List<TransactionResponse>> lister(@PathVariable("livreurId") Long livreurId) {
+        acces.verifier(livreurId);
         return ResponseEntity.ok(portefeuilleService.transactions(livreurId));
     }
 
@@ -53,6 +58,7 @@ public class TransactionController {
             @PathVariable("livreurId") Long livreurId,
             @PathVariable("id") Long id
     ) {
+        acces.verifier(livreurId);
         return ResponseEntity.ok(portefeuilleService.transaction(livreurId, id));
     }
 
@@ -70,6 +76,7 @@ public class TransactionController {
             @RequestParam(name = "fin", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin
     ) {
+        acces.verifier(livreurId);
         return ResponseEntity.ok(portefeuilleService.gains(livreurId, debut, fin));
     }
 
@@ -101,6 +108,7 @@ public class TransactionController {
             @PathVariable("livreurId") Long livreurId,
             @Valid @RequestBody RetraitRequest request
     ) {
+        acces.verifier(livreurId);
         return creee(livreurId, portefeuilleService.retirer(livreurId, request));
     }
 

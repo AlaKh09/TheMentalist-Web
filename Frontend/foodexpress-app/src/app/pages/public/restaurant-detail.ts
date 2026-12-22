@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notification.service';
-import { ProduitResponse, RestaurantResponse } from '../../models';
+import { ProduitResponse, RestaurantResponse, statutProduit } from '../../models';
 import { PanierService } from '../../services/panier.service';
 import { RestaurantService } from '../../services/restaurant.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog';
@@ -66,7 +66,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
                 </div>
                 <p class="texte-gris">{{ p.description || '—' }}</p>
                 <div class="bas">
-                  <fx-statut [statut]="p.disponibilite ? (p.statut ?? 'DISPONIBLE') : 'INDISPONIBLE'" />
+                  <fx-statut [statut]="statutProduit(p)" />
                   @if (peutCommander() && p.disponibilite) {
                     <button mat-flat-button (click)="ajouter(r, p)">
                       <mat-icon>add_shopping_cart</mat-icon>Ajouter
@@ -133,6 +133,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
   `,
 })
 export class RestaurantDetailPage {
+  protected readonly statutProduit = statutProduit;
   /** Paramètre de route :id (withComponentInputBinding) */
   readonly id = input.required<string>();
 

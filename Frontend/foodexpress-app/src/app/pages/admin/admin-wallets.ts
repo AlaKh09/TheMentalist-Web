@@ -1,7 +1,10 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { Observable, catchError, firstValueFrom, of } from 'rxjs';
+import { NotificationService } from '../../core/notification.service';
 import { Livreur, PortefeuilleResponse, TransactionResponse } from '../../models';
 import { LivraisonService } from '../../services/livraison.service';
 import { PortefeuilleService } from '../../services/portefeuille.service';
@@ -9,11 +12,12 @@ import { Colonne, DataTable } from '../../shared/components/data-table';
 import { EmptyState } from '../../shared/components/empty-state';
 import { Loading } from '../../shared/components/loading';
 import { PrixPipe } from '../../shared/pipes/prix.pipe';
+import { OperationResultat, TypeOperation, WalletOperationDialog } from './wallet-operation-dialog';
 
 /** ADMIN : portefeuille et transactions de n'importe quel livreur */
 @Component({
   selector: 'fx-admin-wallets',
-  imports: [MatButtonModule, MatIconModule, DataTable, Loading, EmptyState, PrixPipe],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading, EmptyState, PrixPipe],
   template: `
     <div class="page">
       <div class="page-titre">
@@ -43,7 +47,11 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
         }
       }
       <ng-template #actions let-p>
-        <button mat-button (click)="voir(p)"><mat-icon>list</mat-icon>Transactions</button>
+        <button mat-icon-button (click)="voir(p)" matTooltip="Transactions"><mat-icon>list</mat-icon></button>
+        <button mat-icon-button (click)="operation(p, 'ajustement')" matTooltip="Ajustement (crédit / débit)"><mat-icon>tune</mat-icon></button>
+        <button mat-icon-button (click)="operation(p, 'retrait')" [disabled]="p.solde <= 0" matTooltip="Retrait">
+          <mat-icon>payments</mat-icon>
+        </button>
       </ng-template>
     </div>
   `,
@@ -85,8 +93,31 @@ export class AdminWalletsPage {
   });
   protected readonly soldeTotal = computed(() => this.portefeuilles().reduce((t, p) => t + (p.solde ?? 0), 0));
 
+  private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
+
   constructor() {
     void this.charger();
+  }
+
+  /** Ajustement ou retrait, puis rechargement de la liste (et des transactions affichées) */
+  protected operation(p: PortefeuilleResponse, type: TypeOperation): void {
+    this.dialog
+      .open(WalletOperationDialog, { data: { type, portefeuille: p } })
+      .afterClosed()
+      .subscribe((res?: OperationResultat) => {
+        if (!res) return;
+        const appel: Observable<unknown> =
+          res.type === 'ajustement'
+            ? this.portefeuilleService.ajuster(p.livreurId, res.requete)
+            : this.portefeuilleService.retirer(p.livreurId, res.requete);
+        appel.subscribe(async () => {
+          this.notification.succes(res.type === 'ajustement' ? 'Ajustement enregistré' : 'Retrait enregistré');
+          await this.charger();
+          const maj = this.portefeuilles().find((x) => x.livreurId === p.livreurId);
+          if (maj && this.selection()?.livreurId === p.livreurId) this.voir(maj);
+        });
+      });
   }
 
   protected voir(p: PortefeuilleResponse): void {

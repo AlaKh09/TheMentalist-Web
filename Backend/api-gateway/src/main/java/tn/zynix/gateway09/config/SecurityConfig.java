@@ -64,9 +64,9 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/User/afficheruser/**")
                         .hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
 
-                        // Modifier un utilisateur
-                        .pathMatchers(HttpMethod.PUT, "/api/User/modifier")
-                        .hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
+                        // Modifier son propre profil (PUT /api/User/me, @PreAuthorize isAuthenticated côté user-service)
+                        // La modification par l'admin (/api/User/admin/modifier/{id}) est contrôlée par user-service (ADMIN).
+                        .pathMatchers(HttpMethod.PUT, "/api/User/me").authenticated()
 
                         // Supprimer un utilisateur : ADMIN
                         .pathMatchers(HttpMethod.DELETE, "/api/User/supprimer/**")

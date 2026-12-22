@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { silencieux } from '../core/interceptors/http-context';
-import { GainsResponse, PortefeuilleResponse, RetraitRequest, TransactionResponse } from '../models';
+import { AjustementRequest, GainsResponse, PortefeuilleResponse, RetraitRequest, TransactionResponse } from '../models';
 
 /** portefeuille-service : /api/portefeuilles/** (livreurId = id de l'entité Livreur) */
 @Injectable({ providedIn: 'root' })
@@ -30,5 +30,10 @@ export class PortefeuilleService {
 
   retirer(livreurId: number, req: RetraitRequest): Observable<TransactionResponse> {
     return this.http.post<TransactionResponse>(`${this.base}/${livreurId}/retraits`, req);
+  }
+
+  /** ADMIN : crédit (montant > 0) ou débit (montant < 0) avec motif */
+  ajuster(livreurId: number, req: AjustementRequest): Observable<TransactionResponse> {
+    return this.http.post<TransactionResponse>(`${this.base}/${livreurId}/ajustements`, req);
   }
 }
