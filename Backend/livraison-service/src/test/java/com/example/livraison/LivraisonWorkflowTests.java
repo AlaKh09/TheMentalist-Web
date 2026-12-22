@@ -1,0 +1,91 @@
+package com.example.livraison;
+
+import com.example.livraison.client.CommandeClient;
+import com.example.livraison.config.LivraisonRabbitConfig.LivraisonEvent;
+import com.example.livraison.config.LivraisonRabbitConfig.LivraisonNotification;
+import com.example.livraison.entity.Livraison;
+import com.example.livraison.entity.Livreur;
+import com.example.livraison.entity.StatutLivraison;
+import com.example.livraison.repository.LivraisonRepository;
+import com.example.livraison.repository.LivreurRepository;
+import com.example.livraison.service.LivraisonService;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class LivraisonWorkflowTests {
+
+    private final LivraisonRepository deliveries = mock(LivraisonRepository.class);
+    private final LivreurRepository drivers = mock(LivreurRepository.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final CommandeClient orders = mock(CommandeClient.class);
+    private final LivraisonService service = new LivraisonService(deliveries, drivers, events, orders);
+
+    @Test
+    void assignmentReservesDriverAndPublishesEvent() {
+        Livreur driver = new Livreur();
+        driver.setId(4L);
+        driver.setDisponible(true);
+        when(drivers.findFirstByDisponibleTrueOrderByIdAsc()).thenReturn(Optional.of(driver));
+        when(deliveries.save(any(Livraison.class))).thenAnswer(invocation -> {
+            Livraison delivery = invocation.getArgument(0);
+            delivery.setId(1L);
+            return delivery;
+        });
+
+        Livraison delivery = service.creerLivraison(42L, "Bearer test");
+
+        assertEquals(StatutLivraison.ASSIGNEE, delivery.getStatut());
+        assertNotNull(delivery.getDateAffectation());
+        assertFalse(driver.isDisponible());
+        verify(orders).getCommande(42L, "Bearer test");
+        verify(drivers).save(driver);
+        verify(events).publishEvent(new LivraisonNotification("livraison.assignee",
+                new LivraisonEvent(1L, 42L, 4L, "ASSIGNEE")));
+    }
+
+    @Test
+    void assignedDeliveryCanBeStartedAndCompleted() {
+        Livreur driver = new Livreur();
+        driver.setId(4L);
+        Livraison delivery = new Livraison();
+        delivery.setId(1L);
+        delivery.setCommandeId(42L);
+        delivery.setLivreur(driver);
+        delivery.setStatut(StatutLivraison.ASSIGNEE);
+        when(deliveries.findById(1L)).thenReturn(Optional.of(delivery));
+        when(deliveries.save(delivery)).thenReturn(delivery);
+
+        assertEquals(StatutLivraison.EN_COURS, service.demarrerLivraison(1L).getStatut());
+        assertFalse(driver.isDisponible());
+        assertEquals(StatutLivraison.LIVREE, service.terminerLivraison(1L).getStatut());
+        assertNotNull(delivery.getDateLivraison());
+        assertTrue(driver.isDisponible());
+        verify(drivers).save(driver);
+        var published = inOrder(events);
+        published.verify(events).publishEvent(new LivraisonNotification("livraison.demarree",
+                new LivraisonEvent(1L, 42L, 4L, "EN_COURS")));
+        published.verify(events).publishEvent(new LivraisonNotification("livraison.terminee",
+                new LivraisonEvent(1L, 42L, 4L, "LIVREE")));
+    }
+
+    @Test
+    void completingBeforeStartReturnsConflictWithoutPublishing() {
+        Livraison delivery = new Livraison();
+        delivery.setStatut(StatutLivraison.ASSIGNEE);
+        when(deliveries.findById(1L)).thenReturn(Optional.of(delivery));
+
+        var failure = assertThrows(ResponseStatusException.class, () -> service.terminerLivraison(1L));
+
+        assertEquals(HttpStatus.CONFLICT, failure.getStatusCode());
+        verify(deliveries, never()).save(any());
+        verifyNoInteractions(drivers, events);
+    }
+}

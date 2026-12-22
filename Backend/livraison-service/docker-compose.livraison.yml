@@ -32,6 +32,7 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: "0000"
       EUREKA_CLIENT_ENABLED: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "${LIVRAISON_JWK_SET_URI:-http://host.docker.internal:8090/realms/foodexpress/protocol/openid-connect/certs}"
       FOODEXPRESS_COMMANDE_URL: "${FOODEXPRESS_COMMANDE_URL:-http://host.docker.internal:8083}"
 
 volumes:
