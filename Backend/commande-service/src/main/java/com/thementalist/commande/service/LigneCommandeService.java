@@ -53,8 +53,10 @@ public class LigneCommandeService {
         LigneCommande ligne = produitVerifier.construireLigne(commande.getRestaurantId(), request);
         commande.ajouterLigne(ligne);
         commande.recalculerMontantTotal();
-        commandeRepository.saveAndFlush(commande);
-        return LigneResponse.from(ligne);
+        // persist de la ligne elle-même : l'id IDENTITY est rempli sur l'instance renvoyée
+        // (le flush enregistre aussi le nouveau montant total de la commande)
+        LigneCommande enregistree = ligneRepository.saveAndFlush(ligne);
+        return LigneResponse.from(enregistree);
     }
 
     public LigneResponse modifier(Long commandeId, Long ligneId, LigneRequest request) {
