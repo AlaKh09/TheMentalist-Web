@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { NotificationService } from '../../core/notification.service';
 import { MODES_PAIEMENT, ModePaiement, ProduitResponse, RestaurantResponse, UserResponse } from '../../models';
 import { CommandeService } from '../../services/commande.service';
@@ -109,9 +109,16 @@ export class AdminNewOrderPage {
   private readonly router = inject(Router);
 
   protected readonly modes = MODES_PAIEMENT;
-  protected readonly clients = toSignal(inject(UserService).lister().pipe(catchError(() => of([] as UserResponse[]))), {
-    initialValue: [],
-  });
+  /** Seulement les comptes CLIENT actifs (ni restaurateurs, livreurs, admins, ni comptes bloqués) */
+  protected readonly clients = toSignal(
+    inject(UserService)
+      .lister()
+      .pipe(
+        map((us) => us.filter((u) => u.role === 'CLIENT' && u.statut === 'ACTIF')),
+        catchError(() => of([] as UserResponse[])),
+      ),
+    { initialValue: [] },
+  );
   private readonly tousRestaurants = toSignal(this.restaurantService.lister().pipe(catchError(() => of([] as RestaurantResponse[]))), {
     initialValue: [],
   });

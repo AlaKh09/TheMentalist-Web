@@ -34,6 +34,14 @@ import { Logo } from './logo';
           <mat-icon matListItemIcon>shopping_cart</mat-icon><span matListItemTitle>Panier</span>
         </a>
       }
+      @if (!auth.connecte()) {
+        <a mat-list-item (click)="auth.connexion()">
+          <mat-icon matListItemIcon>login</mat-icon><span matListItemTitle>Connexion</span>
+        </a>
+        <a mat-list-item (click)="auth.inscription()">
+          <mat-icon matListItemIcon>person_add</mat-icon><span matListItemTitle>Créer un compte</span>
+        </a>
+      }
     </mat-nav-list>
   `,
   styles: `

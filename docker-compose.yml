@@ -162,6 +162,13 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      # Thème de connexion "foodexpress" (keycloak/themes/foodexpress/login)
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+      # Comptes créés par inscription conservés au redémarrage (base H2 dans data/h2).
+      # Monté sur /opt/keycloak/data (et non data/h2, absent de l'image) pour que le volume
+      # appartienne à l'utilisateur keycloak ; data/import reste le dossier monté ci-dessus.
+      # Le realm n'est importé que si ce volume est vide : voir DOCKER.md pour réimporter le JSON.
+      - keycloak_data:/opt/keycloak/data
     # Pas de curl/wget dans l'image : requête HTTP en bash via /dev/tcp
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3"]
@@ -237,7 +244,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/user_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ""
-      # Base neuve dans Docker : "validate" échouerait faute de tables
+      # Base neuve dans Docker : "validate" échouerait faute de tables.
+      # Ajoute aussi au démarrage role_demande, statut_demande, date_demande (demandes de compte) ;
+      # application.properties reste en validate (voir DOCKER.md).
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       # keycloak.server-url / keycloak.admin-client-secret (application.properties)
       KEYCLOAK_SERVERURL: http://keycloak:8080
@@ -401,6 +410,7 @@ services:
       start_period: 10s
 
 volumes:
+  keycloak_data:
   mysql_data:
   postgres_livraison_data:
   sqlserver_data:

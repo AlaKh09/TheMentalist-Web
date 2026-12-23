@@ -48,6 +48,20 @@ public class User {
     @Column(name = "date_inscription")
     private LocalDateTime dateInscription;
 
+    // ---- Demande de compte (inscription sans rôle Keycloak) : null s'il n'y a pas de demande ----
+
+    /** Rôle choisi à l'inscription (attribut Keycloak typeCompte, claim type_compte) */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role_demande")
+    private role roleDemande;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_demande")
+    private StatutDemande statutDemande;
+
+    @Column(name = "date_demande")
+    private LocalDateTime dateDemande;
+
     @OneToMany(
             mappedBy = "user",
             cascade = CascadeType.ALL,

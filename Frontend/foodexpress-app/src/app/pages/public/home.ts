@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AuthService } from '../../core/auth/auth.service';
 import { RestaurantResponse } from '../../models';
 import { RestaurantService } from '../../services/restaurant.service';
 import { EmptyState } from '../../shared/components/empty-state';
@@ -21,6 +22,12 @@ import { RestaurantCard } from './restaurant-card';
         <a mat-flat-button routerLink="/restos" class="gros"><mat-icon>restaurant_menu</mat-icon>Commander</a>
         <a mat-stroked-button routerLink="/restos" class="gros">Voir les restaurants</a>
       </div>
+      @if (!auth.connecte()) {
+        <p class="inscription">
+          Client, restaurateur ou livreur ?
+          <a href="#" (click)="$event.preventDefault(); auth.inscription()">Créer un compte</a>
+        </p>
+      }
     </section>
 
     <section class="page">
@@ -61,6 +68,9 @@ import { RestaurantCard } from './restaurant-card';
     </section>
   `,
   styles: `
+    .inscription { margin: 1.2rem 0 0; color: var(--fx-texte-3); }
+    .inscription a { color: var(--fx-rouge); font-weight: 600; margin-left: 0.3rem; }
+    .inscription a:hover { color: var(--fx-rose); }
     .banniere {
       text-align: center;
       padding: 4rem 1.5rem 5rem;
@@ -99,6 +109,7 @@ import { RestaurantCard } from './restaurant-card';
   `,
 })
 export class HomePage {
+  protected readonly auth = inject(AuthService);
   private readonly restaurantService = inject(RestaurantService);
   protected readonly chargement = signal(true);
   private readonly restaurants = signal<RestaurantResponse[]>([]);

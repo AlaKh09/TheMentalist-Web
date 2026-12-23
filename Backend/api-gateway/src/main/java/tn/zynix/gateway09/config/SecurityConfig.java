@@ -72,6 +72,10 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.DELETE, "/api/User/supprimer/**")
                         .hasRole("ADMIN")
 
+                        // Endpoints admin de user-service (demandes de compte, modifier, ajouter) : ADMIN
+                        .pathMatchers("/api/User/admin/**")
+                        .hasRole("ADMIN")
+
                         // ===== MS RESTAURANT =====
 
                         .pathMatchers(HttpMethod.GET,
@@ -94,8 +98,10 @@ public class SecurityConfig {
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
-                        // Toutes les autres routes nécessitent un JWT
-                        .anyExchange().authenticated()
+                        // Toutes les autres routes : au moins un rôle FoodExpress. Un compte créé par
+                        // inscription (sans rôle tant que l'admin ne l'a pas validé) n'a donc accès qu'à
+                        // GET/PUT /api/User/me, aux lectures publiques, à actuator et au Swagger (règles ci-dessus).
+                        .anyExchange().hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
                 )
 
                 // Validation du JWT Keycloak et extraction des rôles

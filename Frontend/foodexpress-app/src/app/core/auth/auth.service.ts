@@ -24,6 +24,15 @@ export class AuthService {
   readonly estLivreur = computed(() => this.roles().includes('LIVREUR'));
   readonly estAdmin = computed(() => this.roles().includes('ADMIN'));
 
+  /** Connecté sans aucun rôle FoodExpress : compte créé par inscription, pas encore validé */
+  readonly sansRole = computed(() => this.connecte() && this.roles().length === 0);
+  /** Demande refusée par l'admin */
+  readonly demandeRefusee = computed(() => this.sansRole() && this.profil()?.statutDemande === 'REFUSEE');
+  /** Validée par l'admin, mais le jeton actuel n'a pas encore le rôle : il faut se reconnecter */
+  readonly compteValide = computed(() => this.sansRole() && !!this.profil()?.role && !this.profil()?.statutDemande);
+  /** En attente de validation (y compris tant que le profil n'est pas encore chargé) */
+  readonly enAttente = computed(() => this.sansRole() && !this.demandeRefusee() && !this.compteValide());
+
   private chargementProfil: Promise<UserResponse | null> | null = null;
 
   constructor() {
@@ -39,6 +48,17 @@ export class AuthService {
         this.synchroniser();
       }
     });
+    // En attente : le profil est relu régulièrement pour voir la validation ou le refus de l'admin
+    effect((onCleanup) => {
+      if (!this.enAttente()) return;
+      const minuterie = setInterval(() => void this.chargerProfil(true), 15_000);
+      const auRetour = () => document.visibilityState === 'visible' && void this.chargerProfil(true);
+      document.addEventListener('visibilitychange', auRetour);
+      onCleanup(() => {
+        clearInterval(minuterie);
+        document.removeEventListener('visibilitychange', auRetour);
+      });
+    });
     this.synchroniser();
   }
 
@@ -48,6 +68,16 @@ export class AuthService {
 
   connexion(redirection?: string): Promise<void> {
     return this.keycloak.login({ redirectUri: window.location.origin + (redirection ?? window.location.pathname) });
+  }
+
+  /** Page d'inscription Keycloak, retour sur la page actuelle */
+  inscription(redirection?: string): Promise<void> {
+    return this.keycloak.register({ redirectUri: window.location.origin + (redirection ?? window.location.pathname) });
+  }
+
+  /** Après validation : nouvelle connexion (session Keycloak déjà ouverte) pour obtenir un jeton avec le rôle */
+  reconnexion(): Promise<void> {
+    return this.keycloak.login({ redirectUri: window.location.href });
   }
 
   deconnexion(): Promise<void> {

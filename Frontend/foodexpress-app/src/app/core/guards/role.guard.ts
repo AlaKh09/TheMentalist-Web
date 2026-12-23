@@ -5,7 +5,8 @@ import { AuthService } from '../auth/auth.service';
 
 /**
  * Route protégée : connexion obligatoire (redirection vers Keycloak),
- * puis au moins un des rôles de data.roles (sinon page « Accès interdit »).
+ * puis au moins un des rôles de data.roles (sinon page « Accès interdit », ou « Compte en attente »
+ * pour un utilisateur connecté sans aucun rôle FoodExpress).
  */
 export const roleGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
@@ -18,5 +19,6 @@ export const roleGuard: CanActivateFn = (route, state) => {
   if (roles.length === 0 || auth.aUnRole(...roles)) {
     return true;
   }
-  return router.parseUrl('/acces-interdit');
+  // Compte créé par inscription, pas encore validé (ou refusé) : page dédiée plutôt que « Accès interdit »
+  return router.parseUrl(auth.sansRole() ? '/compte-en-attente' : '/acces-interdit');
 };

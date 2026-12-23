@@ -1,5 +1,6 @@
 package com.example.user_service.services;
 import com.example.user_service.entities.Statut;
+import com.example.user_service.entities.StatutDemande;
 import com.example.user_service.entities.User;
 import com.example.user_service.entities.role;
 import lombok.RequiredArgsConstructor;
@@ -37,37 +38,69 @@ public class UserService implements iUser {
     public Optional<User> getUserByKeycloakId(String keycloakId) {
         return ur.findByKeycloakId(keycloakId);
     }
+    /**
+     * Profil de l'utilisateur connecté, créé à la 1re connexion. Keycloak fait foi pour le rôle :
+     * - le rôle FoodExpress du jeton (realm_access.roles, priorité ADMIN > RESTAURATEUR > LIVREUR > CLIENT)
+     *   est recopié en base à chaque appel, et une éventuelle demande de compte est alors effacée ;
+     * - jeton SANS rôle FoodExpress à la création : role = null et demande EN_ATTENTE avec le type
+     *   choisi à l'inscription (claim type_compte), validée ou refusée ensuite par l'admin.
+     */
     @Override
     public User getOrCreateFromJwt(Jwt jwt) {
-        User user = ur.findByKeycloakId(jwt.getSubject()).orElseGet(() -> {
-            User profile = new User();
-            profile.setKeycloakId(jwt.getSubject());
-            profile.setEmail(jwt.getClaimAsString("email"));
-            profile.setPrenom(jwt.getClaimAsString("given_name"));
-            profile.setNom(jwt.getClaimAsString("family_name"));
-            profile.setStatut(Statut.ACTIF);
-            profile.setDateInscription(LocalDateTime.now());
-            return profile;
-        });
-        role existing = user.getRole();
-        if (existing != null && existing != role.CLIENT && existing != role.ADMIN) {
-            return user;
+        Optional<role> roleJeton = roleDuJeton(jwt);
+        Optional<User> existant = ur.findByKeycloakId(jwt.getSubject());
+
+        if (existant.isEmpty()) {
+            User profil = new User();
+            profil.setKeycloakId(jwt.getSubject());
+            profil.setEmail(jwt.getClaimAsString("email"));
+            profil.setPrenom(jwt.getClaimAsString("given_name"));
+            profil.setNom(jwt.getClaimAsString("family_name"));
+            profil.setStatut(Statut.ACTIF);
+            profil.setDateInscription(LocalDateTime.now());
+            if (roleJeton.isPresent()) {
+                profil.setRole(roleJeton.get());
+            } else {
+                profil.setRoleDemande(roleDemande(jwt));
+                profil.setStatutDemande(StatutDemande.EN_ATTENTE);
+                profil.setDateDemande(LocalDateTime.now());
+            }
+            return ur.save(profil);
         }
-        role tokenRole = paymentRole(jwt).orElse(existing == null ? role.CLIENT : existing);
-        if (existing == tokenRole) {
-            return user;
+
+        User user = existant.get();
+        if (roleJeton.isPresent()
+                && (user.getRole() != roleJeton.get() || user.getStatutDemande() != null)) {
+            user.setRole(roleJeton.get());
+            user.setRoleDemande(null);
+            user.setStatutDemande(null);
+            user.setDateDemande(null);
+            return ur.save(user);
         }
-        user.setRole(tokenRole);
-        return ur.save(user);
+        return user;
     }
 
-    private Optional<role> paymentRole(Jwt jwt) {
+    /** Rôle FoodExpress du jeton, le plus élevé : ADMIN > RESTAURATEUR > LIVREUR > CLIENT */
+    static Optional<role> roleDuJeton(Jwt jwt) {
         Object realm = jwt.getClaim("realm_access");
         if (realm instanceof Map<?, ?> access && access.get("roles") instanceof Collection<?> roles) {
-            if (roles.contains("ADMIN")) return Optional.of(role.ADMIN);
-            if (roles.contains("CLIENT")) return Optional.of(role.CLIENT);
+            for (role r : List.of(role.ADMIN, role.RESTAURATEUR, role.LIVREUR, role.CLIENT)) {
+                if (roles.contains(r.name())) {
+                    return Optional.of(r);
+                }
+            }
         }
-        // Preserve the previous profile behaviour for all other accounts.
         return Optional.empty();
+    }
+
+    /** Type choisi à l'inscription (claim type_compte) ; jamais ADMIN ; CLIENT si absent ou invalide */
+    private static role roleDemande(Jwt jwt) {
+        String type = jwt.getClaimAsString("type_compte");
+        for (role r : List.of(role.CLIENT, role.RESTAURATEUR, role.LIVREUR)) {
+            if (r.name().equalsIgnoreCase(type == null ? "" : type.trim())) {
+                return r;
+            }
+        }
+        return role.CLIENT;
     }
 }

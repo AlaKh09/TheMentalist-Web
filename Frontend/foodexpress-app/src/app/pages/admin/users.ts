@@ -2,34 +2,61 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { DemandesCompteService } from '../../core/demandes-compte.service';
 import { NotificationService } from '../../core/notification.service';
 import { AdminUserRequest, StatutUtilisateur, UserResponse } from '../../models';
 import { UserService } from '../../services/user.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog';
 import { Colonne, DataTable } from '../../shared/components/data-table';
 import { Loading } from '../../shared/components/loading';
+import { LibellePipe } from '../../shared/pipes/libelle.pipe';
 import { UserFormDialog } from './user-form-dialog';
 
 /** ADMIN : voir, modifier, bloquer/activer, supprimer les utilisateurs */
 @Component({
   selector: 'fx-users',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading],
+  imports: [MatButtonModule, MatIconModule, MatTabsModule, MatTooltipModule, DataTable, Loading],
   template: `
     <div class="page">
       <div class="page-titre">
         <div>
           <h1><mat-icon>group</mat-icon>Utilisateurs</h1>
-          <p>Modifier, bloquer, réactiver ou supprimer un compte</p>
+          <p>Modifier, bloquer, réactiver ou supprimer un compte ; valider les inscriptions</p>
         </div>
       </div>
-      @if (chargement()) {
-        <fx-chargement />
-      } @else {
-        <div class="carte">
-          <fx-table [colonnes]="colonnes" [donnees]="utilisateurs()" [statuts]="['ACTIF', 'BLOQUE']" [actions]="actions" messageVide="Aucun utilisateur" />
-        </div>
-      }
+      <mat-tab-group class="onglets" animationDuration="0ms" [selectedIndex]="onglet()" (selectedIndexChange)="onglet.set($event)">
+        <mat-tab label="Utilisateurs">
+          @if (chargement()) {
+            <fx-chargement />
+          } @else {
+            <div class="carte">
+              <fx-table [colonnes]="colonnes" [donnees]="utilisateurs()" [statuts]="['ACTIF', 'BLOQUE']" [actions]="actions" messageVide="Aucun utilisateur" />
+            </div>
+          }
+        </mat-tab>
+        <mat-tab>
+          <ng-template mat-tab-label>
+            Demandes en attente
+            @if (demandes.nombre()) {
+              <span class="pastille" aria-label="demandes en attente">{{ demandes.nombre() }}</span>
+            }
+          </ng-template>
+          <div class="carte">
+            <fx-table
+              [colonnes]="colonnesDemandes"
+              [donnees]="demandes.demandes()"
+              [actions]="actionsDemande"
+              messageVide="Aucune demande en attente"
+            />
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+      <ng-template #actionsDemande let-u>
+        <button mat-button class="valider" (click)="valider(u)"><mat-icon>check_circle</mat-icon>Valider</button>
+        <button mat-button class="refuser" (click)="refuser(u)"><mat-icon>cancel</mat-icon>Refuser</button>
+      </ng-template>
       <ng-template #actions let-u>
         <button mat-icon-button (click)="modifier(u)" matTooltip="Modifier"><mat-icon>edit</mat-icon></button>
         @if (u.statut === 'BLOQUE') {
@@ -41,11 +68,28 @@ import { UserFormDialog } from './user-form-dialog';
       </ng-template>
     </div>
   `,
+  styles: `
+    .onglets { margin-top: 0.5rem; }
+    .onglets .carte { margin-top: 1rem; }
+    .pastille {
+      margin-left: 0.5rem;
+      padding: 0 0.45rem;
+      min-width: 1.3rem;
+      border-radius: 999px;
+      background: var(--fx-rouge);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .valider { color: #86efac; }
+    .refuser { color: #ffb3ba; }
+  `,
 })
 export class UsersPage {
   private readonly userService = inject(UserService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  private readonly libelle = new LibellePipe();
 
   protected readonly colonnes: Colonne[] = [
     { cle: 'iduser', libelle: 'N°' },
@@ -56,11 +100,59 @@ export class UsersPage {
     { cle: 'role', libelle: 'Rôle', type: 'enum' },
     { cle: 'statut', libelle: 'Statut', type: 'statut' },
   ];
+  protected readonly colonnesDemandes: Colonne[] = [
+    { cle: 'prenom', libelle: 'Prénom' },
+    { cle: 'nom', libelle: 'Nom' },
+    { cle: 'email', libelle: 'Email' },
+    { cle: 'roleDemande', libelle: 'Type demandé', type: 'enum' },
+    { cle: 'dateDemande', libelle: 'Date', type: 'date' },
+  ];
+  protected readonly demandes = inject(DemandesCompteService);
+  protected readonly onglet = signal(0);
   protected readonly chargement = signal(true);
   protected readonly utilisateurs = signal<UserResponse[]>([]);
 
   constructor() {
     this.charger();
+    void this.demandes.rafraichir();
+  }
+
+  protected valider(u: UserResponse): void {
+    const type = this.libelle.transform(u.roleDemande ?? 'CLIENT');
+    this.confirmer(
+      'Valider la demande',
+      `Valider le compte ${type} de ${u.prenom ?? ''} ${u.nom ?? ''} (${u.email ?? 'sans email'}) ? Le rôle ${type} lui sera attribué dans Keycloak.`,
+      'Valider',
+      () =>
+        this.userService.validerDemande(u.iduser).subscribe((res) => {
+          this.notification.succes(
+            res.avertissement
+              ? `Compte validé. ${res.avertissement}`
+              : `Compte ${type} validé${res.livreurId ? ` (fiche livreur n° ${res.livreurId} créée)` : ''}`,
+          );
+          this.apresDemande(res.utilisateur);
+        }),
+    );
+  }
+
+  protected refuser(u: UserResponse): void {
+    this.confirmer(
+      'Refuser la demande',
+      `Refuser la demande de ${u.prenom ?? ''} ${u.nom ?? ''} (${u.email ?? 'sans email'}) ? Son compte sera bloqué.`,
+      'Refuser',
+      () =>
+        this.userService.refuserDemande(u.iduser).subscribe((maj) => {
+          this.notification.succes('Demande refusée : compte bloqué');
+          this.apresDemande(maj);
+        }),
+      true,
+    );
+  }
+
+  /** Liste des utilisateurs mise à jour et demandes rechargées (badge du menu compris) */
+  private apresDemande(maj: UserResponse): void {
+    this.utilisateurs.update((liste) => liste.map((x) => (x.iduser === maj.iduser ? maj : x)));
+    void this.demandes.rafraichir();
   }
 
   protected modifier(u: UserResponse): void {

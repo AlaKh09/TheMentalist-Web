@@ -1,6 +1,8 @@
 /** user-service : UserResponse */
 export type Role = 'CLIENT' | 'RESTAURATEUR' | 'LIVREUR' | 'ADMIN';
 export type StatutUtilisateur = 'ACTIF' | 'BLOQUE';
+/** Demande de compte (inscription sans rôle) : null s'il n'y en a pas */
+export type StatutDemande = 'EN_ATTENTE' | 'REFUSEE';
 
 export interface UserResponse {
   iduser: number;
@@ -10,6 +12,19 @@ export interface UserResponse {
   telephone: string | null;
   role: Role | null;
   statut: StatutUtilisateur | null;
+  /** Type choisi à l'inscription, en attente de validation par l'admin */
+  roleDemande?: Role | null;
+  statutDemande?: StatutDemande | null;
+  dateDemande?: string | null;
+}
+
+/** POST /api/User/admin/demandes/{id}/valider */
+export interface ValidationDemandeResponse {
+  utilisateur: UserResponse;
+  /** Fiche créée dans livraison-service (LIVREUR) */
+  livreurId: number | null;
+  /** Ex. fiche livreur non créée ; null si tout s'est bien passé */
+  avertissement: string | null;
 }
 
 /** PUT /api/User/me : UserUpdateRequest */

@@ -33,6 +33,8 @@ test('ajustement puis retrait sur un portefeuille, liste rechargée', async ({ p
   const ligne = page.locator('tr.mat-mdc-row').first();
   const soldeCellule = ligne.locator('td').nth(3);
   const lireSolde = async () => Number((await soldeCellule.innerText()).replace(/[^\d,]/g, '').replace(',', '.'));
+  // Attendre que le tableau soit affiché avant de lire le solde initial
+  await expect(soldeCellule).toContainText('DT');
   const avant = await lireSolde();
 
   // Ajustement : crédit de 1 DT avec motif

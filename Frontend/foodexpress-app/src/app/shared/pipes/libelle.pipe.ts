@@ -11,6 +11,7 @@ const LIBELLES: Record<string, string> = {
   EN_ATTENTE: 'En attente',
   ACCEPTE: 'Accepté',
   REFUSE: 'Refusé',
+  REFUSEE: 'Refusée',
   PAYE: 'Payé',
   REMBOURSE: 'Remboursé',
   EN_LIGNE_SIMULE: 'En ligne (simulé)',

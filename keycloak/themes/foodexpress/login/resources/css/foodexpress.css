@@ -1,0 +1,172 @@
+/* FoodExpress : mêmes couleurs que le front (Frontend/foodexpress-app/src/styles.scss) */
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --fx-noir: #000000;
+  --fx-carte: #151515;
+  --fx-champ: #1d1d1d;
+  --fx-bordure: #333333;
+  --fx-rouge: #e70013;
+  --fx-rose: #ff4d5e;
+  --fx-texte: #ffffff;
+  --fx-gris: #a8a8a8;
+  /* Police PatternFly remplacée par Poppins (les icônes gardent leur propre police) */
+  --pf-global--FontFamily--sans-serif: "Poppins", system-ui, sans-serif;
+  --pf-global--FontFamily--heading--sans-serif: "Poppins", system-ui, sans-serif;
+}
+
+html, body, .login-pf body, .login-pf-page {
+  background: var(--fx-noir) !important;
+  color: var(--fx-texte);
+  font-family: "Poppins", system-ui, sans-serif !important;
+}
+
+body, input, select, button, textarea, label, a, p, h1, h2, h3,
+.pf-c-form__label-text, .kc-feedback-text, #kc-registration span {
+  font-family: "Poppins", system-ui, sans-serif !important;
+}
+
+/* ===== En-tête : logo rond + « Food » blanc / « Express » rouge =====
+   Le texte vient de displayNameHtml du realm : <span class="fx-food">Food</span><span class="fx-express">Express</span> */
+#kc-header { margin-bottom: 1.5rem; }
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 2rem 0 0;
+  font-size: 2rem !important;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none !important;
+  color: var(--fx-texte);
+  white-space: nowrap;
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: 56px;
+  height: 56px;
+  margin-right: 0.7rem;
+  border-radius: 50%;
+  background: var(--fx-rouge) url("../img/logo.png") center / cover no-repeat;
+  box-shadow: 0 0 0 3px rgba(231, 0, 19, 0.25);
+  flex-shrink: 0;
+}
+.fx-food { color: var(--fx-texte); }
+.fx-express { color: var(--fx-rouge); }
+
+/* ===== Carte ===== */
+.card-pf {
+  background: var(--fx-carte) !important;
+  border: 1px solid var(--fx-bordure) !important;
+  border-top: 1px solid var(--fx-bordure) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6) !important;
+  color: var(--fx-texte);
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 2rem 2.25rem !important;
+}
+/* En-tête de carte : « * Champs requis » au-dessus du titre, titre centré */
+.login-pf-header { display: flex; flex-direction: column-reverse; align-items: stretch; }
+.login-pf-header .subtitle { float: none !important; display: block; text-align: right; margin: 0 0 0.25rem; font-size: 0.8rem; }
+.login-pf-header > * { width: 100% !important; margin-left: 0 !important; padding: 0 !important; }
+#kc-page-title, .login-pf-header h1 {
+  color: var(--fx-texte) !important;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  text-align: center;
+}
+.login-pf-header { border: 0 !important; }
+
+/* ===== Champs ===== */
+label, .pf-c-form__label, .pf-c-form__label-text, .control-label { color: var(--fx-texte) !important; font-weight: 500; }
+.required, .pf-c-form__label-required { color: var(--fx-rose) !important; }
+.subtitle, .pf-c-form__helper-text, #kc-info-wrapper, .instruction { color: var(--fx-gris) !important; }
+
+input.pf-c-form-control, select.pf-c-form-control, .pf-c-form-control,
+input[type="text"], input[type="password"], input[type="email"], select {
+  background: var(--fx-champ) !important;
+  color: var(--fx-texte) !important;
+  border: 1px solid var(--fx-bordure) !important;
+  border-radius: 10px !important;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem !important;
+}
+.pf-c-form-control:hover { border-color: #555555 !important; }
+.pf-c-form-control:focus, input:focus, select:focus {
+  border-color: var(--fx-rouge) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(231, 0, 19, 0.25) !important;
+}
+.pf-c-form-control[aria-invalid="true"], .has-error .pf-c-form-control { border-color: var(--fx-rose) !important; }
+select option { background: var(--fx-champ); color: var(--fx-texte); }
+.pf-c-input-group { gap: 0; background: transparent !important; }
+.pf-c-input-group::before, .pf-c-input-group::after,
+.pf-c-form-control::before, .pf-c-form-control::after { display: none !important; }
+.pf-c-input-group .pf-c-button.pf-m-control {
+  background: var(--fx-champ) !important;
+  border: 1px solid var(--fx-bordure) !important;
+  border-left: 0 !important;
+  border-radius: 0 10px 10px 0 !important;
+  color: var(--fx-gris) !important;
+}
+.pf-c-input-group input.pf-c-form-control { border-radius: 10px 0 0 10px !important; }
+.pf-c-button.pf-m-control::after { border: 0 !important; }
+
+/* ===== Boutons et liens ===== */
+.pf-c-button.pf-m-primary, input.pf-c-button.pf-m-primary, #kc-login, #kc-form-buttons input[type="submit"] {
+  background: var(--fx-rouge) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  transition: background 0.15s ease;
+}
+.pf-c-button.pf-m-primary:hover, #kc-login:hover, #kc-form-buttons input[type="submit"]:hover { background: var(--fx-rose) !important; }
+.pf-c-button.pf-m-primary:focus-visible { outline: 2px solid var(--fx-rose); outline-offset: 2px; }
+
+a, a:visited, #kc-registration a, #kc-form-options a, .kc-login-tooltip a { color: var(--fx-rouge) !important; font-weight: 500; }
+a:hover, a:focus { color: var(--fx-rose) !important; text-decoration: underline; }
+
+#kc-info, #kc-info-wrapper, #kc-registration-container, .login-pf-signup {
+  background: transparent !important;
+  border-color: var(--fx-bordure) !important;
+}
+#kc-info-wrapper { padding: 1rem 0 0 !important; margin-top: 0.5rem; border-top: 1px solid var(--fx-bordure) !important; }
+#kc-registration { border-top: 0 !important; }
+#kc-content-wrapper { border-color: var(--fx-bordure) !important; }
+#kc-registration span, #kc-info-wrapper { color: var(--fx-gris) !important; }
+.checkbox label, #kc-form-options label { color: var(--fx-gris) !important; font-weight: 400; }
+input[type="checkbox"] { accent-color: var(--fx-rouge); }
+
+/* ===== Messages (erreurs, informations) ===== */
+.pf-c-alert, .alert {
+  background: #1d1d1d !important;
+  border: 1px solid var(--fx-bordure) !important;
+  border-left: 4px solid var(--fx-rouge) !important;
+  border-radius: 10px !important;
+  color: var(--fx-texte) !important;
+}
+.pf-c-alert.pf-m-success, .alert-success { border-left-color: #22c55e !important; }
+.pf-c-alert.pf-m-info, .alert-info { border-left-color: #3b82f6 !important; }
+.pf-c-alert.pf-m-warning, .alert-warning { border-left-color: #f97316 !important; }
+.pf-c-alert__title, .kc-feedback-text { color: var(--fx-texte) !important; }
+.pf-c-alert.pf-m-danger .kc-feedback-text, .pf-c-alert.pf-m-danger .pf-c-alert__icon,
+span[id^="input-error"], .pf-c-form__helper-text.pf-m-error { color: var(--fx-rose) !important; }
+.pf-c-alert.pf-m-warning .kc-feedback-text, .pf-c-alert.pf-m-warning .pf-c-alert__icon { color: #fdba74 !important; }
+.pf-c-alert.pf-m-success .kc-feedback-text, .pf-c-alert.pf-m-success .pf-c-alert__icon { color: #86efac !important; }
+.pf-c-alert.pf-m-info .kc-feedback-text, .pf-c-alert.pf-m-info .pf-c-alert__icon { color: #93c5fd !important; }
+#kc-error-message p.instruction { color: var(--fx-texte) !important; font-size: 1rem; }
+
+/* Sélecteur de langue masqué : une seule langue (fr) */
+#kc-locale { display: none !important; }
+
+/* ===== Petit écran ===== */
+@media (max-width: 600px) {
+  .card-pf { padding: 1.5rem 1.1rem !important; border-radius: 12px !important; margin: 0 0.75rem; }
+  #kc-header-wrapper { font-size: 1.6rem !important; padding-top: 1.25rem; }
+  #kc-header-wrapper::before { width: 46px; height: 46px; }
+}

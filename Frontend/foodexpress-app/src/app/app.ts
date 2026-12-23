@@ -6,11 +6,12 @@ import { filter } from 'rxjs';
 import { MenuMobile } from './core/navigation';
 import { Footer } from './shared/components/footer';
 import { Navbar } from './shared/components/navbar';
+import { PendingBanner } from './shared/components/pending-banner';
 import { SidenavMenu } from './shared/components/sidenav-menu';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, MatSidenavModule, Navbar, Footer, SidenavMenu],
+  imports: [RouterOutlet, MatSidenavModule, Navbar, PendingBanner, Footer, SidenavMenu],
   template: `
     <mat-sidenav-container class="conteneur">
       <mat-sidenav mode="over" [opened]="menuMobile.ouvert()" (closedStart)="menuMobile.fermer()" class="sidenav">
@@ -18,6 +19,7 @@ import { SidenavMenu } from './shared/components/sidenav-menu';
       </mat-sidenav>
       <mat-sidenav-content class="contenu">
         <fx-navbar />
+        <fx-bandeau-compte />
         <main>
           <router-outlet />
         </main>

@@ -91,6 +91,51 @@ curl -X POST http://localhost:8090/realms/foodexpress/protocol/openid-connect/to
 
 Autres accès : RabbitMQ http://localhost:15672 (guest / guest).
 
+## Inscription et validation des comptes
+
+- La page de connexion Keycloak (thème `foodexpress`, dossier `keycloak/themes/foodexpress/login`)
+  propose **Créer un compte**, avec un **Type de compte** : Client, Restaurateur (partenaire), Livreur.
+- Un nouveau compte n'a **aucun rôle** FoodExpress : user-service enregistre une demande
+  (`roleDemande`, `statutDemande = EN_ATTENTE`) et le front affiche « en attente de validation ».
+- L'admin valide ou refuse dans **Gestion → Utilisateurs → Demandes en attente**
+  (`GET /api/User/admin/demandes`, `POST /api/User/admin/demandes/{id}/valider` ou `/refuser`).
+  La validation attribue le rôle dans Keycloak (compte de service `user-service-admin`) ;
+  pour un livreur, elle crée aussi sa fiche dans livraison-service.
+- Après validation, l'utilisateur se reconnecte pour recevoir son rôle dans le jeton.
+
+## Keycloak : comptes conservés, réimporter le realm
+
+Les comptes créés par inscription sont gardés dans le volume `keycloak_data`.
+Le realm `keycloak/foodexpress-realm.json` n'est importé **que si ce volume est vide** :
+une modification du JSON n'est donc pas prise en compte toute seule. Pour la réimporter
+(⚠ cela supprime les comptes créés par inscription) :
+
+```bash
+docker compose stop keycloak
+docker compose rm -f keycloak
+docker volume rm thementalist-web_keycloak_data   # nom exact : docker volume ls | grep keycloak_data
+docker compose up -d keycloak
+```
+
+Le thème (`keycloak/themes`) est monté en lecture seule : une modification du CSS ou des
+messages est visible après `docker compose restart keycloak`, sans réimport.
+
+## user-service hors Docker (note pour Abdelhamid)
+
+Dans Docker, user-service tourne avec `SPRING_JPA_HIBERNATE_DDL_AUTO=update` (docker-compose.yml) :
+Hibernate ajoute lui-même les colonnes des demandes de compte. En lançant user-service **hors Docker**
+avec `application.properties` (`ddl-auto=validate`), il refusera de démarrer tant que ces 3 colonnes
+manquent dans `user_db.utilisateur`. Les ajouter une fois :
+
+```sql
+ALTER TABLE utilisateur
+  ADD COLUMN role_demande   ENUM('ADMIN','CLIENT','LIVREUR','RESTAURATEUR') NULL,
+  ADD COLUMN statut_demande ENUM('EN_ATTENTE','REFUSEE') NULL,
+  ADD COLUMN date_demande   DATETIME(6) NULL;
+```
+
+Les profils existants gardent `NULL` (aucune demande).
+
 ## Ports
 
 | Composant               | Port hôte | Accès / identifiants                          |

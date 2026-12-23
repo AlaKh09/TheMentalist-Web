@@ -13,6 +13,7 @@ const COULEURS: Record<string, string> = {
   ACCEPTE: 'vert',
   PAYE: 'vert',
   REFUSE: 'rouge',
+  REFUSEE: 'rouge',
   REMBOURSE: 'violet',
   OUVERT: 'vert',
   FERME: 'rouge',

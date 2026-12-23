@@ -8,6 +8,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../../core/auth/auth.service';
 import { MenuMobile, navigationPour } from '../../core/navigation';
+import { DemandesCompteService } from '../../core/demandes-compte.service';
 import { PanierService } from '../../services/panier.service';
 import { LibellePipe } from '../pipes/libelle.pipe';
 import { Logo } from './logo';
@@ -42,12 +43,16 @@ import { Logo } from './logo';
         }
         @for (groupe of nav().groupes; track groupe.libelle) {
           <button mat-button [matMenuTriggerFor]="menuGroupe" [class.actif]="groupeActif(groupe.liens)">
-            {{ groupe.libelle }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+            <span [matBadge]="badge(groupe.libelle)" matBadgeOverlap="false" matBadgeSize="small" [attr.aria-label]="groupe.libelle + (badge(groupe.libelle) ? ', ' + badge(groupe.libelle) + ' demande(s) en attente' : '')">{{ groupe.libelle }}</span>
+            <mat-icon iconPositionEnd>expand_more</mat-icon>
           </button>
           <mat-menu #menuGroupe="matMenu">
             @for (lien of groupe.liens; track lien.chemin) {
               <a mat-menu-item [routerLink]="lien.chemin" routerLinkActive="menu-actif">
                 <mat-icon>{{ lien.icone }}</mat-icon>{{ lien.libelle }}
+                @if (lien.chemin === '/admin/utilisateurs' && demandes.nombre()) {
+                  <span class="pastille">{{ demandes.nombre() }}</span>
+                }
               </a>
             }
           </mat-menu>
@@ -71,13 +76,20 @@ import { Logo } from './logo';
           <div class="menu-entete">
             @for (r of auth.roles(); track r) {
               <span class="role">{{ r | libelle }}</span>
+            } @empty {
+              <span class="role">{{ auth.demandeRefusee() ? 'Demande refusée' : auth.compteValide() ? 'Compte validé' : 'En attente de validation' }}</span>
             }
           </div>
           <mat-divider />
-          <a mat-menu-item routerLink="/client/profil"><mat-icon>person</mat-icon>Mon profil</a>
+          @if (!auth.sansRole()) {
+            <a mat-menu-item routerLink="/client/profil"><mat-icon>person</mat-icon>Mon profil</a>
+          }
           <button mat-menu-item (click)="auth.deconnexion()"><mat-icon>logout</mat-icon>Déconnexion</button>
         </mat-menu>
       } @else {
+        <button mat-button (click)="auth.inscription()" class="inscription" aria-label="Créer un compte">
+          <mat-icon>person_add</mat-icon><span class="texte-bouton">Créer un compte</span>
+        </button>
         <button mat-flat-button (click)="auth.connexion()"><mat-icon>login</mat-icon>Connexion</button>
       }
     </mat-toolbar>
@@ -98,6 +110,18 @@ import { Logo } from './logo';
     .liens button { color: var(--fx-texte-3); }
     .liens .actif { color: #fff; background: rgba(231, 0, 19, 0.18); }
     .espace { flex: 1; }
+    .inscription { color: var(--fx-texte); }
+    .pastille {
+      margin-left: auto;
+      padding: 0 0.45rem;
+      min-width: 1.3rem;
+      border-radius: 999px;
+      background: var(--fx-rouge);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+    }
     .burger { display: none; }
     .menu-entete { display: flex; gap: 0.3rem; padding: 0.5rem 1rem; flex-wrap: wrap; }
     .role {
@@ -114,13 +138,24 @@ import { Logo } from './logo';
       .burger { display: inline-flex; }
       .nom { display: none; }
     }
+    @media (max-width: 600px) {
+      .texte-bouton { display: none; }
+      .inscription { min-width: 0; padding: 0 8px; }
+      .inscription mat-icon { margin: 0; }
+    }
   `,
 })
 export class Navbar {
   protected readonly auth = inject(AuthService);
   protected readonly panier = inject(PanierService);
   protected readonly menuMobile = inject(MenuMobile);
+  protected readonly demandes = inject(DemandesCompteService);
   private readonly router = inject(Router);
+
+  /** Nombre de demandes de compte en attente, sur le menu Gestion de l'admin */
+  protected badge(groupe: string): number | null {
+    return groupe === 'Gestion' && this.demandes.nombre() ? this.demandes.nombre() : null;
+  }
 
   protected readonly nav = computed(() => navigationPour(this.auth.roles()));
   /** Client : toujours ; admin : dès qu'il a commencé un panier */

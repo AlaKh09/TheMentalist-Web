@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { silencieux } from '../core/interceptors/http-context';
-import { AdminUserRequest, Adresse, UserResponse, UserUpdateRequest } from '../models';
+import { AdminUserRequest, Adresse, UserResponse, UserUpdateRequest, ValidationDemandeResponse } from '../models';
 
 /** user-service : /api/User/**, /api/Adresse/** */
 @Injectable({ providedIn: 'root' })
@@ -31,6 +31,21 @@ export class UserService {
   /** ADMIN : objet complet (nom, prénom, email, téléphone, rôle, statut) */
   modifierAdmin(id: number, req: AdminUserRequest): Observable<UserResponse> {
     return this.http.put<UserResponse>(`${this.user}/admin/modifier/${id}`, req);
+  }
+
+  /** ADMIN : demandes de compte en attente (inscriptions sans rôle) */
+  demandes(): Observable<UserResponse[]> {
+    return this.http.get<UserResponse[]>(`${this.user}/admin/demandes`);
+  }
+
+  /** ADMIN : attribue le rôle demandé dans Keycloak (et crée la fiche livreur pour un LIVREUR) */
+  validerDemande(id: number): Observable<ValidationDemandeResponse> {
+    return this.http.post<ValidationDemandeResponse>(`${this.user}/admin/demandes/${id}/valider`, null);
+  }
+
+  /** ADMIN : compte BLOQUE, demande REFUSEE */
+  refuserDemande(id: number): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.user}/admin/demandes/${id}/refuser`, null);
   }
 
   /** ADMIN */

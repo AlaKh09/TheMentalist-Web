@@ -165,6 +165,11 @@ export const routes: Routes = [
 
   // ===== Erreurs =====
   {
+    path: 'compte-en-attente',
+    loadComponent: () => import('./pages/errors/account-pending').then((m) => m.AccountPendingPage),
+    title: 'Compte en attente · FoodExpress',
+  },
+  {
     path: 'acces-interdit',
     loadComponent: () => import('./pages/errors/forbidden').then((m) => m.ForbiddenPage),
     title: 'Accès interdit · FoodExpress',
