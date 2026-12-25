@@ -1,3 +1,4 @@
+
 package com.example.user_service.controllers;
 
 import com.example.user_service.dto.UserResponse;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Demandes de compte créées à l'inscription : ADMIN uniquement */
 @RestController
 @RequestMapping("/api/User/admin/demandes")
 @RequiredArgsConstructor
@@ -28,12 +28,18 @@ public class DemandeCompteController {
     @GetMapping
     @Operation(summary = "Demandes de compte en attente (plus anciennes d'abord)")
     public List<UserResponse> enAttente() {
-        return demandes.enAttente().stream().map(UserResponse::from).toList();
+        return demandes.enAttente()
+                .stream()
+                .map(UserResponse::from)
+                .toList();
     }
 
     @PostMapping("/{id}/valider")
-    @Operation(summary = "Valider : attribue le rôle demandé dans Keycloak (et crée la fiche livreur pour un LIVREUR)")
-    public ValidationDemandeResponse valider(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    @Operation(summary = "Valider : attribue le rôle demandé dans Keycloak et crée la fiche livreur si nécessaire")
+    public ValidationDemandeResponse valider(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
         return demandes.valider(id, jwt.getTokenValue());
     }
 
@@ -41,5 +47,17 @@ public class DemandeCompteController {
     @Operation(summary = "Refuser : compte BLOQUE, demande REFUSEE")
     public UserResponse refuser(@PathVariable Long id) {
         return UserResponse.from(demandes.refuser(id));
+    }
+
+    @PostMapping("/{id}/synchroniser-livreur")
+    @Operation(summary = "Vérifier ou créer la fiche d'un utilisateur ayant déjà le rôle LIVREUR")
+    public Long synchroniserLivreur(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return demandes.synchroniserLivreur(
+                id,
+                jwt.getTokenValue()
+        );
     }
 }

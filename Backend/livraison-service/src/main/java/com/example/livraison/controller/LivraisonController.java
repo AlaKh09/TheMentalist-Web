@@ -7,6 +7,7 @@ import com.example.livraison.service.LivraisonService;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -37,25 +38,34 @@ public class LivraisonController {
 
     @ApiResponse(responseCode = "200", description = "Delivery found")
     @ApiResponse(responseCode = "404", description = "Delivery not found",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping("/{id}")
     public ResponseEntity<LivraisonResponse> getById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+
         return ResponseEntity.ok(
-                LivraisonResponse.from(livraisonService.getLivraisonById(id)));
+                LivraisonResponse.from(
+                        livraisonService.getLivraisonById(id, authorization)));
     }
 
     @ApiResponse(responseCode = "201", description = "Delivery assigned")
     @ApiResponse(responseCode = "404", description = "Order not found",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Commande rejected the credentials",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Commande denied access",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "Commande is unavailable",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "A delivery already exists for this order or no driver is available",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @PostMapping("/commande/{commandeId}")
     public ResponseEntity<LivraisonResponse> creer(
             @PathVariable Long commandeId,
@@ -64,35 +74,48 @@ public class LivraisonController {
         LivraisonResponse livraison = LivraisonResponse.from(
                 livraisonService.creerLivraison(commandeId, authorization));
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(livraison);
+        return ResponseEntity.status(HttpStatus.CREATED).body(livraison);
     }
 
     @ApiResponse(responseCode = "200", description = "Delivery started")
     @ApiResponse(responseCode = "404", description = "Delivery not found",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Delivery is not assigned",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @PatchMapping("/{id}/demarrer")
-    public ResponseEntity<LivraisonResponse> demarrer(@PathVariable Long id) {
-        return ResponseEntity.ok(LivraisonResponse.from(livraisonService.demarrerLivraison(id)));
+    public ResponseEntity<LivraisonResponse> demarrer(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+
+        return ResponseEntity.ok(
+                LivraisonResponse.from(
+                        livraisonService.demarrerLivraison(id, authorization)));
     }
 
     @ApiResponse(responseCode = "200", description = "Delivery completed")
     @ApiResponse(responseCode = "404", description = "Delivery not found",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Delivery is not in progress",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     @PatchMapping("/{id}/terminer")
     public ResponseEntity<LivraisonResponse> terminer(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
 
         return ResponseEntity.ok(
-                LivraisonResponse.from(livraisonService.terminerLivraison(id)));
+                LivraisonResponse.from(
+                        livraisonService.terminerLivraison(id, authorization)));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<ProblemDetail> handleDeliveryError(ResponseStatusException exception) {
-        return ResponseEntity.status(exception.getStatusCode()).body(exception.getBody());
+    public ResponseEntity<ProblemDetail> handleDeliveryError(
+            ResponseStatusException exception) {
+
+        return ResponseEntity.status(exception.getStatusCode())
+                .body(exception.getBody());
     }
 }

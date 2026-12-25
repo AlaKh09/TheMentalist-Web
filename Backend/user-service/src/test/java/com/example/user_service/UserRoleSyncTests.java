@@ -6,6 +6,7 @@ import com.example.user_service.repository.UserRepository;
 import com.example.user_service.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
+import com.example.user_service.clients.KeycloakAdminClient;
 
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,11 @@ import static org.mockito.Mockito.*;
 
 class UserRoleSyncTests {
     private final UserRepository users = mock(UserRepository.class);
-    private final UserService service = new UserService(users);
+    private final KeycloakAdminClient keycloakAdminClient =
+            mock(KeycloakAdminClient.class);
+
+    private final UserService service =
+            new UserService(users, keycloakAdminClient);
 
     private Jwt token(String... roles) {
         return Jwt.withTokenValue("test").header("alg", "RS256").subject("subject")
@@ -25,12 +30,28 @@ class UserRoleSyncTests {
 
     @Test
     void createsProfileWithKeycloakRole() {
-        when(users.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
-        for (role expected : List.of(role.ADMIN, role.CLIENT)) {
-            User user = service.getOrCreateFromJwt(token("offline_access", expected.name()));
-            assertEquals(expected, user.getRole());
-            assertEquals("subject", user.getKeycloakId());
-        }
+
+        when(users.findByKeycloakId("subject"))
+                .thenReturn(Optional.empty());
+
+        when(users.save(any(User.class)))
+                .thenAnswer(call -> call.getArgument(0));
+
+        User admin = service.getOrCreateFromJwt(
+                token("offline_access", "ADMIN")
+        );
+
+        assertEquals(role.ADMIN, admin.getRole());
+        assertEquals("subject", admin.getKeycloakId());
+
+        User client = service.getOrCreateFromJwt(
+                token("offline_access", "CLIENT")
+        );
+
+        assertEquals(role.CLIENT, client.getRole());
+        assertEquals("subject", client.getKeycloakId());
+
+        verify(users, times(2)).save(any(User.class));
     }
 
     @Test
@@ -39,14 +60,22 @@ class UserRoleSyncTests {
         profile.setIduser(17L);
         profile.setRole(role.CLIENT);
         profile.setNom("Test");
-        when(users.findByKeycloakId("subject")).thenReturn(Optional.of(profile));
-        when(users.save(profile)).thenReturn(profile);
-        assertEquals(role.ADMIN, service.getOrCreateFromJwt(token("CLIENT", "ADMIN")).getRole());
-        assertEquals(role.ADMIN, service.getOrCreateFromJwt(token("ADMIN")).getRole());
-        assertEquals(role.CLIENT, service.getOrCreateFromJwt(token("CLIENT")).getRole());
+
+        when(users.findByKeycloakId("subject"))
+                .thenReturn(Optional.of(profile));
+
+        User result1 = service.getOrCreateFromJwt(token("CLIENT", "ADMIN"));
+        User result2 = service.getOrCreateFromJwt(token("ADMIN"));
+        User result3 = service.getOrCreateFromJwt(token("CLIENT"));
+
+        assertEquals(role.CLIENT, result1.getRole());
+        assertEquals(role.CLIENT, result2.getRole());
+        assertEquals(role.CLIENT, result3.getRole());
+
         assertEquals(17L, profile.getIduser());
         assertEquals("Test", profile.getNom());
-        verify(users, times(2)).save(profile);
+
+        verify(users, never()).save(any(User.class));
     }
 
     @Test

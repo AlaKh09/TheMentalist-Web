@@ -14,6 +14,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import reactor.core.publisher.Mono;
 
@@ -30,6 +33,9 @@ public class SecurityConfig {
 
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
+
+                // Activation de CORS dans Spring Security
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 .authorizeExchange(ex -> ex
 
@@ -64,15 +70,14 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/User/afficheruser/**")
                         .hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
 
-                        // Modifier son propre profil (PUT /api/User/me, @PreAuthorize isAuthenticated côté user-service)
-                        // La modification par l'admin (/api/User/admin/modifier/{id}) est contrôlée par user-service (ADMIN).
+                        // Modifier son propre profil
                         .pathMatchers(HttpMethod.PUT, "/api/User/me").authenticated()
 
                         // Supprimer un utilisateur : ADMIN
                         .pathMatchers(HttpMethod.DELETE, "/api/User/supprimer/**")
                         .hasRole("ADMIN")
 
-                        // Endpoints admin de user-service (demandes de compte, modifier, ajouter) : ADMIN
+                        // Endpoints administrateur
                         .pathMatchers("/api/User/admin/**")
                         .hasRole("ADMIN")
 
@@ -98,29 +103,64 @@ public class SecurityConfig {
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
-                        // Toutes les autres routes : au moins un rôle FoodExpress. Un compte créé par
-                        // inscription (sans rôle tant que l'admin ne l'a pas validé) n'a donc accès qu'à
-                        // GET/PUT /api/User/me, aux lectures publiques, à actuator et au Swagger (règles ci-dessus).
-                        .anyExchange().hasAnyRole("CLIENT", "RESTAURATEUR", "LIVREUR", "ADMIN")
+                        // Toutes les autres routes
+                        .anyExchange().hasAnyRole(
+                                "CLIENT",
+                                "RESTAURATEUR",
+                                "LIVREUR",
+                                "ADMIN"
+                        )
                 )
 
-                // Validation du JWT Keycloak et extraction des rôles
+                // Validation JWT et extraction des rôles
                 .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                keycloakRolesConverter()
+                        ))
                 )
 
                 .build();
+    }
+
+    // Configuration CORS
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(
+                List.of("http://localhost:8081")
+        );
+
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        );
+
+        configuration.setAllowedHeaders(
+                List.of("*")
+        );
+
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 
     // Conversion des rôles Keycloak en autorités Spring Security
     @Bean
     public Converter<Jwt, Mono<AbstractAuthenticationToken>> keycloakRolesConverter() {
 
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        JwtAuthenticationConverter converter =
+                new JwtAuthenticationConverter();
 
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-            Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+            Map<String, Object> realmAccess =
+                    jwt.getClaim("realm_access");
 
             if (realmAccess == null || realmAccess.get("roles") == null) {
                 return List.<GrantedAuthority>of();

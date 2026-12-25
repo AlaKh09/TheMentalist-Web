@@ -1,10 +1,15 @@
 
 package com.example.user_service.config;
 
+import com.example.user_service.repository.UserRepository;
+import com.example.user_service.security.AccountStatusFilter;
+
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
+
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,6 +18,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import java.util.Collection;
@@ -24,14 +30,23 @@ import java.util.Map;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            AccountStatusFilter accountStatusFilter
+    ) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
-                                "/swagger-ui.html", "/swagger-ui/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).permitAll()
+
                         // Endpoints publics
                         .requestMatchers(
                                 "/actuator/health",
@@ -48,6 +63,12 @@ public class SecurityConfig {
                         oauth2.jwt(jwt ->
                                 jwt.jwtAuthenticationConverter(keycloakRolesConverter())
                         )
+                )
+
+                // Vérification du statut du compte après authentification JWT
+                .addFilterAfter(
+                        accountStatusFilter,
+                        BearerTokenAuthenticationFilter.class
                 );
 
         return http.build();
@@ -56,11 +77,13 @@ public class SecurityConfig {
     @Bean
     public Converter<Jwt, AbstractAuthenticationToken> keycloakRolesConverter() {
 
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        JwtAuthenticationConverter converter =
+                new JwtAuthenticationConverter();
 
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-            Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+            Map<String, Object> realmAccess =
+                    jwt.getClaim("realm_access");
 
             if (realmAccess == null || realmAccess.get("roles") == null) {
                 return List.<GrantedAuthority>of();
@@ -77,5 +100,26 @@ public class SecurityConfig {
         });
 
         return converter;
+    }
+
+    // Création du filtre avec UserRepository
+    @Bean
+    public AccountStatusFilter accountStatusFilter(
+            UserRepository userRepository
+    ) {
+        return new AccountStatusFilter(userRepository);
+    }
+
+    // Désactivation de l'enregistrement automatique du filtre Servlet
+    @Bean
+    public FilterRegistrationBean<AccountStatusFilter>
+    accountStatusFilterRegistration(AccountStatusFilter accountStatusFilter) {
+
+        FilterRegistrationBean<AccountStatusFilter> registration =
+                new FilterRegistrationBean<>(accountStatusFilter);
+
+        registration.setEnabled(false);
+
+        return registration;
     }
 }

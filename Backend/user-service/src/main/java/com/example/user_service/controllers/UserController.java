@@ -1,11 +1,13 @@
 package com.example.user_service.controllers;
 
 import com.example.user_service.dto.AdminUserRequest;
+import com.example.user_service.dto.DemandeRoleRequest;
 import com.example.user_service.dto.UserResponse;
 import com.example.user_service.dto.UserUpdateRequest;
 import com.example.user_service.entities.Statut;
 import com.example.user_service.entities.User;
 import com.example.user_service.entities.role;
+import com.example.user_service.services.DemandeCompteService;
 import com.example.user_service.services.iUser;
 
 import lombok.RequiredArgsConstructor;
@@ -28,37 +30,57 @@ import java.util.Optional;
 public class UserController {
 
     private final iUser iUser;
+    private final DemandeCompteService demandeCompteService;
 
-    // ---------- Méthode utilitaire ----------
     private boolean isAdmin(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
-    // ================= ENDPOINTS UTILISATEUR CONNECTÉ =================
-
-    // Mon profil. Le crée automatiquement à la première connexion.
+    // Consulter son propre profil
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
-    public UserResponse getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
+    public UserResponse getCurrentUser(
+            @AuthenticationPrincipal Jwt jwt) {
+
         return UserResponse.from(iUser.getOrCreateFromJwt(jwt));
     }
 
-    // Je modifie MON profil (nom, prénom, téléphone uniquement).
+    // Modifier son propre profil
     @PreAuthorize("isAuthenticated()")
     @PutMapping("/me")
     public UserResponse modifierMonProfil(
             @RequestBody UserUpdateRequest req,
             @AuthenticationPrincipal Jwt jwt) {
 
-        User u = iUser.getOrCreateFromJwt(jwt);   // l'utilisateur vient du TOKEN
+        User u = iUser.getOrCreateFromJwt(jwt);
+
         u.setNom(req.getNom());
         u.setPrenom(req.getPrenom());
         u.setTelephone(req.getTelephone());
+
         return UserResponse.from(iUser.updateUser(u));
     }
 
-    // Consulter un profil par id : ADMIN ou propriétaire du profil.
+    // Soumettre une demande de changement de rôle
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/me/demande-role")
+    public ResponseEntity<UserResponse> soumettreDemandeRole(
+            @RequestBody DemandeRoleRequest req,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        User u = iUser.getOrCreateFromJwt(jwt);
+
+        User demande = demandeCompteService.soumettreDemande(
+                u,
+                req.getRoleDemande()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(UserResponse.from(demande));
+    }
+
+    // Consulter un utilisateur par son ID
     @PreAuthorize("hasAnyRole('CLIENT', 'RESTAURATEUR', 'LIVREUR', 'ADMIN')")
     @GetMapping("/afficheruser/{id}")
     public ResponseEntity<UserResponse> afficherUserId(
@@ -67,30 +89,39 @@ public class UserController {
             Authentication authentication) {
 
         Optional<User> user = iUser.getUserById(id);
+
         if (user.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
         if (!isAdmin(authentication)
                 && !jwt.getSubject().equals(user.get().getKeycloakId())) {
+
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
         return ResponseEntity.ok(UserResponse.from(user.get()));
     }
 
-    // ================= ENDPOINTS ADMIN =================
-
+    // Afficher tous les utilisateurs
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/afficherusertout")
     public List<UserResponse> afficherUsers() {
-        return iUser.getAllUsers().stream().map(UserResponse::from).toList();
+
+        return iUser.getAllUsers()
+                .stream()
+                .map(UserResponse::from)
+                .toList();
     }
 
+    // Ajouter un utilisateur par l'administrateur
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/admin/ajouter")
-    public ResponseEntity<UserResponse> ajouterUserAdmin(@RequestBody AdminUserRequest req) {
+    public ResponseEntity<UserResponse> ajouterUserAdmin(
+            @RequestBody AdminUserRequest req) {
+
         User u = new User();
+
         u.setKeycloakId(req.getKeycloakId());
         u.setNom(req.getNom());
         u.setPrenom(req.getPrenom());
@@ -101,9 +132,12 @@ public class UserController {
         u.setDateInscription(LocalDateTime.now());
 
         User created = iUser.addUser(u);
-        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(created));
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(UserResponse.from(created));
     }
 
+    // Modifier un utilisateur par l'administrateur
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/admin/modifier/{id}")
     public ResponseEntity<UserResponse> modifierUserAdmin(
@@ -111,11 +145,17 @@ public class UserController {
             @RequestBody AdminUserRequest req) {
 
         Optional<User> existing = iUser.getUserById(id);
+
         if (existing.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
         User u = existing.get();
+
+        // Récupérer l'ancien rôle
+        role ancienRole = u.getRole();
+
+        // Modifier les informations
         u.setNom(req.getNom());
         u.setPrenom(req.getPrenom());
         u.setEmail(req.getEmail());
@@ -123,13 +163,20 @@ public class UserController {
         u.setRole(role.valueOf(req.getRole()));
         u.setStatut(Statut.valueOf(req.getStatut()));
 
-        return ResponseEntity.ok(UserResponse.from(iUser.updateUser(u)));
+        // Envoyer l'utilisateur et son ancien rôle au service
+        User updated = iUser.updateUser(u, ancienRole);
+
+        return ResponseEntity.ok(UserResponse.from(updated));
     }
 
+    // Supprimer un utilisateur
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/supprimer/{id}")
-    public ResponseEntity<Void> supprimerUser(@PathVariable Long id) {
+    public ResponseEntity<Void> supprimerUser(
+            @PathVariable Long id) {
+
         iUser.deleteUser(id);
+
         return ResponseEntity.noContent().build();
     }
 }

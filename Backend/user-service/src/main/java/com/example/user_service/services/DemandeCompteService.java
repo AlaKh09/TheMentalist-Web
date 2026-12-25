@@ -14,77 +14,213 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/** Demandes de compte (inscription sans rôle) : liste, validation, refus. ADMIN uniquement. */
+/**
+ * Demandes de compte et demandes de changement de rôle.
+ */
 @Service
 @RequiredArgsConstructor
 public class DemandeCompteService {
 
-    private static final Logger log = LoggerFactory.getLogger(DemandeCompteService.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(DemandeCompteService.class);
 
     private final UserRepository ur;
     private final KeycloakAdminClient keycloak;
     private final LivraisonClient livraison;
 
+    /**
+     * Retourner les demandes en attente.
+     */
     public List<User> enAttente() {
-        return ur.findByStatutDemandeOrderByDateDemandeAsc(StatutDemande.EN_ATTENTE);
+        return ur.findByStatutDemandeOrderByDateDemandeAsc(
+                StatutDemande.EN_ATTENTE
+        );
     }
 
     /**
-     * Attribue le rôle demandé dans Keycloak, le recopie en base et efface la demande.
-     * LIVREUR : crée aussi sa fiche dans livraison-service (clientid = iduser). Un échec de cette
-     * étape n'annule pas la validation : il est signalé dans « avertissement ».
+     * Soumettre une demande de changement de rôle.
      */
-    public ValidationDemandeResponse valider(Long id, String jetonAdmin) {
-        User u = demandeEnAttente(id);
-        role demande = u.getRoleDemande() != null ? u.getRoleDemande() : role.CLIENT;
-        if (u.getKeycloakId() == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Profil sans compte Keycloak : rôle non attribuable");
-        }
-        keycloak.attribuerRoleRealm(u.getKeycloakId(), demande.name());
+    @Transactional
+    public User soumettreDemande(User u, role roleDemande) {
 
+        if (u.getRole() == role.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Un administrateur ne peut pas demander un changement de rôle"
+            );
+        }
+
+        if (roleDemande != role.RESTAURATEUR
+                && roleDemande != role.LIVREUR) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Vous pouvez demander uniquement le rôle RESTAURATEUR ou LIVREUR"
+            );
+        }
+
+        if (u.getStatutDemande() == StatutDemande.EN_ATTENTE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Vous avez déjà une demande en attente"
+            );
+        }
+
+        u.setRoleDemande(roleDemande);
+        u.setStatutDemande(StatutDemande.EN_ATTENTE);
+        u.setDateDemande(LocalDateTime.now());
+
+        return ur.save(u);
+    }
+
+    /**
+     * Attribuer le rôle demandé dans Keycloak,
+     * le recopier en base et effacer la demande.
+     *
+     * LIVREUR : récupérer sa fiche si elle existe,
+     * sinon la créer dans livraison-service.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public ValidationDemandeResponse valider(Long id, String jetonAdmin) {
+
+        User u = demandeEnAttente(id);
+
+        role demande = u.getRoleDemande() != null
+                ? u.getRoleDemande()
+                : role.CLIENT;
+
+        if (u.getKeycloakId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Profil sans compte Keycloak : rôle non attribuable"
+            );
+        }
+
+        // Modifier le rôle dans Keycloak
+        keycloak.modifierRoleRealm(u.getKeycloakId(), demande.name());
+
+        // Mettre à jour l'utilisateur dans MySQL
         u.setRole(demande);
         u.setStatut(Statut.ACTIF);
         u.setRoleDemande(null);
         u.setStatutDemande(null);
         u.setDateDemande(null);
+
         User enregistre = ur.save(u);
 
         Long livreurId = null;
         String avertissement = null;
+
+        // Récupérer la fiche livreur si elle existe, sinon la créer
         if (demande == role.LIVREUR) {
             try {
-                Map<?, ?> fiche = livraison.creerLivreur(enregistre.getIduser(), jetonAdmin);
-                livreurId = fiche != null && fiche.get("id") instanceof Number n ? n.longValue() : null;
-                log.info("Fiche livreur {} créée dans livraison-service pour l'utilisateur {}", livreurId, enregistre.getIduser());
+                Map<?, ?> fiche = livraison.obtenirOuCreerLivreur(
+                        enregistre.getIduser(),
+                        jetonAdmin
+                );
+
+                livreurId = fiche != null
+                        && fiche.get("id") instanceof Number n
+                        ? n.longValue()
+                        : null;
+
+                log.info(
+                        "Fiche livreur {} récupérée ou créée pour l'utilisateur {}",
+                        livreurId,
+                        enregistre.getIduser()
+                );
+
             } catch (RestClientException | IllegalStateException e) {
-                avertissement = "Rôle LIVREUR attribué, mais la fiche livreur n'a pas pu être créée dans livraison-service : "
-                        + e.getMessage();
+
+                avertissement =
+                        "Rôle LIVREUR attribué, mais la fiche livreur n'a pas pu être récupérée ou créée "
+                                + "dans livraison-service : " + e.getMessage();
+
                 log.warn(avertissement);
             }
         }
-        return new ValidationDemandeResponse(UserResponse.from(enregistre), livreurId, avertissement);
+
+        return new ValidationDemandeResponse(
+                UserResponse.from(enregistre),
+                livreurId,
+                avertissement
+        );
     }
 
-    /** Refus : compte BLOQUE, demande REFUSEE (le type demandé reste visible). */
+    /**
+     * Refuser une demande : compte BLOQUE, demande REFUSEE.
+     * Le type de rôle demandé reste visible.
+     */
+    /**
+     * Synchroniser la fiche d'un utilisateur ayant déjà le rôle LIVREUR.
+     */
+    public Long synchroniserLivreur(Long id, String jetonAdmin) {
+
+        User u = ur.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable"
+                ));
+
+        if (u.getRole() != role.LIVREUR) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cet utilisateur ne possède pas le rôle LIVREUR"
+            );
+        }
+
+        try {
+            Map<?, ?> fiche = livraison.obtenirOuCreerLivreur(
+                    u.getIduser(),
+                    jetonAdmin
+            );
+
+            return fiche != null && fiche.get("id") instanceof Number n
+                    ? n.longValue()
+                    : null;
+
+        } catch (RestClientException | IllegalStateException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Impossible de synchroniser la fiche livreur : " + e.getMessage()
+            );
+        }
+    }
     public User refuser(Long id) {
+
         User u = demandeEnAttente(id);
+
         u.setStatut(Statut.BLOQUE);
         u.setStatutDemande(StatutDemande.REFUSEE);
+
         return ur.save(u);
     }
 
+    /**
+     * Vérifier qu'une demande existe et qu'elle est en attente.
+     */
     private User demandeEnAttente(Long id) {
+
         User u = ur.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable"
+                ));
+
         if (u.getStatutDemande() != StatutDemande.EN_ATTENTE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Aucune demande en attente pour cet utilisateur");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Aucune demande en attente pour cet utilisateur"
+            );
         }
+
         return u;
     }
 }

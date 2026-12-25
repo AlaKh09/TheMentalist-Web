@@ -1,4 +1,3 @@
-
 package com.example.livraison.repository;
 
 import com.example.livraison.entity.Livreur;
@@ -11,4 +10,6 @@ import java.util.Optional;
 public interface LivreurRepository extends JpaRepository<Livreur, Long> {
 
     Optional<Livreur> findFirstByDisponibleTrueOrderByIdAsc();
+
+    Optional<Livreur> findByClientid(Long clientid);
 }

@@ -1,7 +1,9 @@
+
 package com.example.livraison.controller;
 
 import com.example.livraison.entity.Livreur;
 import com.example.livraison.service.LivreurService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,8 +29,24 @@ public class LivreurController {
 
     // GET BY ID
     @GetMapping("/{id}")
-    public ResponseEntity<Livreur> getLivreurById(@PathVariable Long id) {
-        return ResponseEntity.ok(livreurService.getLivreurById(id));
+    public ResponseEntity<Livreur> getLivreurById(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                livreurService.getLivreurById(id)
+        );
+    }
+
+    // GET BY CLIENT ID
+    @GetMapping("/client/{clientid}")
+    public ResponseEntity<Livreur> getLivreurByClientId(
+            @PathVariable Long clientid) {
+
+        var result = livreurService.getLivreurByClientId(clientid);
+
+        return result
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     // CREATE
@@ -38,7 +56,9 @@ public class LivreurController {
 
         Livreur created = livreurService.createLivreur(livreur);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(created);
     }
 
     // UPDATE
@@ -54,7 +74,8 @@ public class LivreurController {
 
     // DELETE
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteLivreur(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteLivreur(
+            @PathVariable Long id) {
 
         livreurService.deleteLivreur(id);
 

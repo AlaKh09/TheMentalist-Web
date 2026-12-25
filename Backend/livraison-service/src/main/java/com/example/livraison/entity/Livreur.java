@@ -33,12 +33,12 @@ public class Livreur {
         this.id = id;
     }
 
-    public Long getclientid() {
+    public Long getClientid() {
         return clientid;
     }
 
-    public void setclientid(Long utilisateurId) {
-        this.clientid = utilisateurId;
+    public void setClientid(Long clientid) {
+        this.clientid = clientid;
     }
 
     public TypeVehicule getTypeVehicule() {
