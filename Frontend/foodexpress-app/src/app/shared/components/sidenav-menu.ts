@@ -29,7 +29,7 @@ import { Logo } from './logo';
           </a>
         }
       }
-      @if (auth.estClient()) {
+      @if (auth.peutAcheter()) {
         <a mat-list-item routerLink="/client/panier" routerLinkActive="actif">
           <mat-icon matListItemIcon>shopping_cart</mat-icon><span matListItemTitle>Panier</span>
         </a>

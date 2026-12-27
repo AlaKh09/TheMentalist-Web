@@ -1,5 +1,9 @@
 package tn.esprit.restaurantmicroservice.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import tn.esprit.restaurantmicroservice.entity.Produit;
@@ -14,4 +18,8 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     boolean existsByNomIgnoreCaseAndRestaurantId(String nom, Long restaurantId);
 
     boolean existsByNomIgnoreCaseAndRestaurantIdAndIdNot(String nom, Long restaurantId, Long id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Produit p set p.quantite = p.quantite - :q where p.id = :id and p.quantite >= :q")
+    int retirerStock(@Param("id") Long id, @Param("q") int q);
 }

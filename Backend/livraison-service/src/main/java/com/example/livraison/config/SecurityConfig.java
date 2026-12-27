@@ -76,6 +76,9 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Gestion des livreurs
+                        // La fiche du livreur connecte
+                        .requestMatchers(HttpMethod.GET, "/api/livreurs/me").hasRole("LIVREUR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/livreurs/me/disponibilite").hasRole("LIVREUR")
                         .requestMatchers(HttpMethod.GET, "/api/livreurs")
                         .hasRole("ADMIN")
 
@@ -89,14 +92,14 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.PUT, "/api/livreurs/**")
-                        .hasAnyRole("ADMIN", "LIVREUR")
+                        .hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.DELETE, "/api/livreurs/**")
                         .hasRole("ADMIN")
 
                         // Gestion des livraisons
                         .requestMatchers(HttpMethod.GET, "/api/livraisons")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "LIVREUR")
 
                         .requestMatchers(HttpMethod.GET, "/api/livraisons/**")
                         .hasAnyRole("ADMIN", "LIVREUR")

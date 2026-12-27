@@ -9,6 +9,7 @@ public record LivraisonEvent(
         Long commandeId,
         Long livreurId,
         String statut,
-        Double fraisLivraison
+        Double fraisLivraison,
+        Double montantEspeces
 ) {
 }

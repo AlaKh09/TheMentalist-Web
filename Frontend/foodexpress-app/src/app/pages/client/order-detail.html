@@ -181,11 +181,6 @@
                   <mat-icon>cancel</mat-icon>Annuler la commande
                 </button>
               }
-              @if (estAdmin()) {
-                <button mat-stroked-button class="contour-danger" (click)="supprimer()" [disabled]="action()">
-                  <mat-icon>delete_forever</mat-icon>Supprimer
-                </button>
-              }
             </div>
           </section>
         }

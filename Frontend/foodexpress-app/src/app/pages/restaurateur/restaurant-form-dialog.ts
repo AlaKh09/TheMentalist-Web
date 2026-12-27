@@ -39,7 +39,8 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Téléphone</mat-label>
-            <input matInput formControlName="telephone" />
+            <input matInput formControlName="telephone" maxlength="8" />
+            <mat-error>8 chiffres commençant par 2, 5 ou 9</mat-error>
             <mat-error>Le téléphone est obligatoire</mat-error>
           </mat-form-field>
         </div>
@@ -119,7 +120,7 @@ export class RestaurantFormDialog {
   protected readonly form = inject(FormBuilder).group({
     nom: [this.restaurant?.nom ?? '', [Validators.required, Validators.maxLength(100)]],
     email: [this.restaurant?.email ?? '', [Validators.required, Validators.email]],
-    telephone: [this.restaurant?.telephone ?? '', Validators.required],
+    telephone: [this.restaurant?.telephone ?? '', [Validators.required, Validators.pattern(/^[259]\d{7}$/)]],
     adresse: [this.restaurant?.adresse ?? '', Validators.required],
     description: [this.restaurant?.description ?? ''],
     partenaireId: [this.restaurant?.partenaireId ?? null, this.data.admin ? Validators.required : []],

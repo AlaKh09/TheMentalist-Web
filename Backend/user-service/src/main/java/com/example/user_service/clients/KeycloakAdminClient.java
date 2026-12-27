@@ -156,6 +156,32 @@ public class KeycloakAdminClient {
     }
 
     // Obtenir un token administrateur avec le client technique
+    public void activerCompte(String keycloakId, boolean actif) {
+        try {
+            String jeton = jetonService();
+            // On relit le compte complet pour ne perdre aucun champ
+            Map<String, Object> compte = http.get()
+                    .uri(serveur + "/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(jeton))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            compte.put("enabled", actif);
+            http.put()
+                    .uri(serveur + "/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(jeton))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(compte)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Erreur lors de l'activation du compte dans Keycloak",
+                    e
+            );
+        }
+    }
+
     private String jetonService() {
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();

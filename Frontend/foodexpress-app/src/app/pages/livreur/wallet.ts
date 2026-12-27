@@ -20,7 +20,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
       <div class="page-titre">
         <div>
           <h1><mat-icon>account_balance_wallet</mat-icon>Mon portefeuille</h1>
-          <p>Vos gains de livraison</p>
+          <p>Vos espèces et vos gains</p>
         </div>
       </div>
 
@@ -29,9 +29,19 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
       } @else if (message()) {
         <fx-vide icone="account_balance_wallet" [message]="message()!" />
       } @else if (portefeuille(); as p) {
+        <div class="carte" style="margin-bottom: 1rem">
+          @if (p.bloque) {
+            <p><strong>Compte bloqué : versez vos espèces à l’administrateur pour recevoir de nouvelles livraisons.</strong></p>
+          }
+          <p>Remarque : versez les espèces avant qu’elles atteignent 500 DT. À partir de 500 DT, votre compte est bloqué.</p>
+        </div>
         <div class="stats">
           <div class="carte stat principal">
-            <span>Solde disponible</span>
+            <span>Portefeuille (espèces à verser)</span>
+            <strong>{{ p.especes | prix }}</strong>
+          </div>
+          <div class="carte stat">
+            <span>Gains disponibles</span>
             <strong>{{ p.solde | prix }}</strong>
           </div>
           <div class="carte stat">
@@ -99,7 +109,7 @@ export class WalletPage {
   private async charger(): Promise<void> {
     try {
       if (this.auth.estAdmin() && !this.auth.estLivreur()) {
-        this.message.set('Administrateur : consultez les portefeuilles de tous les livreurs dans Livreurs → Portefeuilles.');
+        this.message.set('Page réservée aux livreurs.');
         return;
       }
       const { profil, livreur } = await this.livreurCourant.trouver();

@@ -70,6 +70,13 @@ public class UserService implements iUser {
                     user.getRole().name()
             );
         }
+        // Un compte bloque est aussi desactive dans Keycloak
+        if (user.getKeycloakId() != null) {
+            keycloakAdminClient.activerCompte(
+                    user.getKeycloakId(),
+                    user.getStatut() != Statut.BLOQUE
+            );
+        }
 
         return ur.save(user);
     }
@@ -124,9 +131,15 @@ public class UserService implements iUser {
         } else {
 
             user.setRole(role.CLIENT);
-            user.setRoleDemande(roleDemande(jwt));
-            user.setStatutDemande(StatutDemande.EN_ATTENTE);
-            user.setDateDemande(LocalDateTime.now());
+            role demande = roleDemande(jwt);
+            if (demande == role.CLIENT) {
+                // client : rôle attribué tout de suite, sans validation
+                keycloakAdminClient.modifierRoleRealm(keycloakId, role.CLIENT.name());
+            } else {
+                user.setRoleDemande(demande);
+                user.setStatutDemande(StatutDemande.EN_ATTENTE);
+                user.setDateDemande(LocalDateTime.now());
+            }
         }
 
         return ur.save(user);

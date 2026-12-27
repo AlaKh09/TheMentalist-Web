@@ -127,6 +127,14 @@ public class RestaurantController {
         return restaurantService.removeProduitFromRestaurant(id, produitId, jwt);
     }
 
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/ouverture")
+    public tn.esprit.restaurantmicroservice.dto.RestaurantResponse ouverture(
+            @org.springframework.web.bind.annotation.PathVariable("id") Long id,
+            @org.springframework.web.bind.annotation.RequestParam("ouvert") boolean ouvert,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt jwt) {
+        return restaurantService.changerOuverture(id, ouvert, jwt);
+    }
+
     @GetMapping("/mes-restaurants")
     @Operation(summary = "List the restaurants of the connected restaurateur")
     public List<RestaurantResponse> mesRestaurants(@AuthenticationPrincipal Jwt jwt) {

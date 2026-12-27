@@ -66,7 +66,11 @@ import { ProductFormDialog } from './product-form-dialog';
               </ng-container>
               <ng-container matColumnDef="quantite">
                 <th mat-header-cell *matHeaderCellDef>Stock</th>
-                <td mat-cell *matCellDef="let p">{{ p.quantite }}</td>
+                <td mat-cell *matCellDef="let p">
+                  <button mat-icon-button (click)="ajuster(p, p.quantite - 1, p.disponibilite)" [disabled]="p.quantite <= 0" aria-label="Diminuer"><mat-icon>remove</mat-icon></button>
+                  {{ p.quantite }}
+                  <button mat-icon-button (click)="ajuster(p, p.quantite + 1, p.quantite <= 0 || p.disponibilite)" aria-label="Augmenter"><mat-icon>add</mat-icon></button>
+                </td>
               </ng-container>
               <ng-container matColumnDef="ventes">
                 <th mat-header-cell *matHeaderCellDef>Ventes</th>
@@ -79,6 +83,9 @@ import { ProductFormDialog } from './product-form-dialog';
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef></th>
                 <td mat-cell *matCellDef="let p" class="actions">
+                  <button mat-button (click)="ajuster(p, p.quantite, !p.disponibilite)" [disabled]="p.quantite <= 0">
+                    {{ p.disponibilite ? 'Rendre indisponible' : 'Rendre disponible' }}
+                  </button>
                   <button mat-icon-button (click)="ouvrir(p)" aria-label="Modifier"><mat-icon>edit</mat-icon></button>
                   <button mat-icon-button (click)="supprimer(p)" aria-label="Supprimer"><mat-icon>delete</mat-icon></button>
                 </td>
@@ -149,6 +156,19 @@ export class MyProductsPage {
           this.chargerProduits();
         });
       });
+  }
+
+  protected ajuster(p: ProduitResponse, quantite: number, disponibilite: boolean): void {
+    this.restaurantService
+      .modifierProduit(p.id, {
+        nom: p.nom,
+        description: p.description,
+        prix: p.prix,
+        quantite,
+        disponibilite,
+        restaurantId: this.restaurantId()!,
+      })
+      .subscribe(() => this.chargerProduits());
   }
 
   protected supprimer(produit: ProduitResponse): void {

@@ -27,6 +27,34 @@ public class ProduitVerifier {
         this.verifierProduits = verifierProduits;
     }
 
+    @Value("${foodexpress.cle-interne:fx-interne-dev}")
+    private String cleInterne;
+
+    public void reserverStock(java.util.List<LigneCommande> lignes) {
+        if (!verifierProduits) return;
+        try {
+            restaurantClient.stock("reserver", cleInterne, corps(lignes));
+        } catch (FeignException.Conflict e) {
+            throw new CommandeInvalideException("Stock insuffisant ou restaurant fermé");
+        } catch (FeignException e) {
+            throw new ServiceIndisponibleException("Le service restaurant est indisponible");
+        }
+    }
+
+    public void libererStock(java.util.List<LigneCommande> lignes) {
+        if (!verifierProduits) return;
+        try {
+            restaurantClient.stock("liberer", cleInterne, corps(lignes));
+        } catch (FeignException e) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("Stock non libéré : {}", e.getMessage());
+        }
+    }
+
+    private java.util.List<java.util.Map<String, Object>> corps(java.util.List<LigneCommande> lignes) {
+        return lignes.stream().map(l -> java.util.Map.<String, Object>of(
+                "produitId", l.getProduitId(), "quantite", l.getQuantite())).toList();
+    }
+
     public LigneCommande construireLigne(Long restaurantId, LigneRequest ligneRequest) {
         String nomProduit = "Produit " + ligneRequest.produitId();
         Double prixUnitaire = 10.0;

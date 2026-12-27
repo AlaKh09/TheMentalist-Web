@@ -1,4 +1,4 @@
-﻿# FoodExpress : tout démarre avec "docker compose up -d --build" à la racine.
+# FoodExpress : tout démarre avec "docker compose up -d --build" à la racine.
 # Les services Java gardent leur application.properties (localhost) pour le dev hors Docker :
 # ici, tout est surchargé par variables d'environnement vers les noms des conteneurs.
 
@@ -363,6 +363,8 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: "0000"
       FOODEXPRESS_COMMANDE_URL: http://commande-service:8083
+      FOODEXPRESS_PORTEFEUILLE_URL: http://portefeuille-service:8086
+      FOODEXPRESS_USER_URL: http://user-service:8081
 
   portefeuille-service:
     build: ./Backend/portefeuille-service

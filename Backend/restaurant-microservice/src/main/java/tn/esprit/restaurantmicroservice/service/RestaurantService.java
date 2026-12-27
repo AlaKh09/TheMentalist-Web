@@ -115,6 +115,16 @@ public class RestaurantService {
         return response;
     }
 
+    public RestaurantResponse changerOuverture(Long id, boolean ouvert, Jwt jwt) {
+        Restaurant restaurant = getRestaurant(id);
+        verifierProprietaireOuAdmin(restaurant, utilisateurClient.getUtilisateurConnecte(jwt));
+        if (restaurant.getStatut() == StatutRestaurant.EN_ATTENTE_VALIDATION) {
+            throw new tn.esprit.restaurantmicroservice.exception.ConflictException("Restaurant pas encore validé");
+        }
+        restaurant.setStatut(ouvert ? StatutRestaurant.OUVERT : StatutRestaurant.FERME);
+        return RestaurantMapper.toResponse(restaurantRepository.save(restaurant));
+    }
+
     public RestaurantResponse update(Long id, RestaurantRequest request, Jwt jwt) {
         Restaurant restaurant = getRestaurant(id);
         UtilisateurResponse utilisateur = utilisateurClient.getUtilisateurConnecte(jwt);

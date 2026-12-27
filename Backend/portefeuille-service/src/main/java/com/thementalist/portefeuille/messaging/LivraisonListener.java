@@ -51,6 +51,9 @@ public class LivraisonListener {
         try {
             PortefeuilleService.GainResultat resultat =
                     portefeuilleService.crediterGain(event.livreurId(), event.livraisonId(), montant);
+            if (resultat.nouveau()) {
+                portefeuilleService.encaisser(event.livreurId(), event.montantEspeces());
+            }
             if (!resultat.nouveau()) {
                 log.warn("Doublon ignoré : la livraison {} a déjà été créditée", event.livraisonId());
             }

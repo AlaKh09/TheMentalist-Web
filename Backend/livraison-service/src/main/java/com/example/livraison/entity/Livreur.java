@@ -57,6 +57,11 @@ public class Livreur {
         this.disponible = disponible;
     }
 
+    /** Vue enum de la colonne "disponible" (aucune migration de base). */
+    public StatutDisponibilite getStatutDisponibilite() {
+        return disponible ? StatutDisponibilite.DISPONIBLE : StatutDisponibilite.INDISPONIBLE;
+    }
+
     public double getLatitude() {
         return latitude;
     }

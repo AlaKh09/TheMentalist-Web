@@ -28,8 +28,8 @@ const PAR_ROLE: Record<Exclude<Role, 'ADMIN'>, Lien[]> = {
   ],
   RESTAURATEUR: [
     { chemin: '/restaurateur/restaurants', libelle: 'Mes restaurants', icone: 'storefront' },
-    { chemin: '/restaurateur/produits', libelle: 'Mes produits', icone: 'lunch_dining' },
     { chemin: '/restaurateur/commandes', libelle: 'Commandes reçues', icone: 'inbox' },
+    { chemin: '/restaurateur/portefeuille', libelle: 'Mon portefeuille', icone: 'account_balance_wallet' },
   ],
   LIVREUR: [
     { chemin: '/livreur/livraisons', libelle: 'Mes livraisons', icone: 'delivery_dining' },
@@ -53,6 +53,7 @@ export const GROUPES_ADMIN: Groupe[] = [
     icone: 'receipt_long',
     liens: [
       { chemin: '/admin/commandes', libelle: 'Commandes', icone: 'receipt_long' },
+      { chemin: '/admin/gains', libelle: 'EXPRESS FOOD GAINS', icone: 'savings' },
       { chemin: '/admin/annulations', libelle: 'Annulations', icone: 'cancel' },
       { chemin: '/admin/paiements', libelle: 'Paiements', icone: 'payments' },
       { chemin: '/admin/livraisons', libelle: 'Livraisons', icone: 'local_shipping' },
@@ -63,7 +64,6 @@ export const GROUPES_ADMIN: Groupe[] = [
     icone: 'two_wheeler',
     liens: [
       { chemin: '/admin/livreurs', libelle: 'Livreurs', icone: 'badge' },
-      { chemin: '/admin/portefeuilles', libelle: 'Portefeuilles', icone: 'account_balance_wallet' },
     ],
   },
 ];

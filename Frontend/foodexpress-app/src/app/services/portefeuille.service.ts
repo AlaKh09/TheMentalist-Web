@@ -10,6 +10,10 @@ export class PortefeuilleService {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/portefeuilles';
 
+  verser(livreurId: number): Observable<PortefeuilleResponse> {
+    return this.http.post<PortefeuilleResponse>(`/api/portefeuilles/${livreurId}/versement`, {});
+  }
+
   /** Tous les portefeuilles */
   lister(): Observable<PortefeuilleResponse[]> {
     return this.http.get<PortefeuilleResponse[]>(this.base);

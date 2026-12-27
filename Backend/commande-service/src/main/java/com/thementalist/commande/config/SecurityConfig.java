@@ -57,7 +57,7 @@ public class SecurityConfig {
                                 .hasAnyRole(CLIENT, ADMIN)
                         // Annulation
                         .requestMatchers(HttpMethod.POST, "/api/commandes/*/annulation")
-                                .hasAnyRole(CLIENT, ADMIN)
+                                .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/api/commandes/*/annulation")
                                 .hasAnyRole(CLIENT, ADMIN)
                         // Changement de statut
@@ -65,12 +65,12 @@ public class SecurityConfig {
                                 .hasAnyRole(RESTAURATEUR, LIVREUR, ADMIN)
                         // Suppression d'une commande
                         .requestMatchers(HttpMethod.DELETE, "/api/commandes/*")
-                                .hasRole(ADMIN)
+                                .denyAll()
                         // Consultation : tout utilisateur authentifié
                         .requestMatchers(HttpMethod.GET, "/api/commandes/**")
-                                .authenticated()
+                                .hasAnyRole(CLIENT, RESTAURATEUR, LIVREUR, ADMIN)
 
-                        .anyRequest().authenticated()
+                        .anyRequest().hasAnyRole(CLIENT, RESTAURATEUR, LIVREUR, ADMIN)
                 )
 
                 .oauth2ResourceServer(oauth -> oauth

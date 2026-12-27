@@ -77,6 +77,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/restaurateur/received-orders').then((m) => m.ReceivedOrdersPage),
         title: 'Commandes reçues · FoodExpress',
       },
+      {
+        path: 'portefeuille',
+        loadComponent: () => import('./shared/gains-page').then((m) => m.GainsPage),
+        data: { titreGains: 'Portefeuille du restaurant', taux: 0.7 },
+        title: 'Portefeuille · FoodExpress',
+      },
       { path: '', redirectTo: 'restaurants', pathMatch: 'full' },
     ],
   },
@@ -156,10 +162,12 @@ export const routes: Routes = [
         title: 'Livreurs · FoodExpress',
       },
       {
-        path: 'portefeuilles',
-        loadComponent: () => import('./pages/admin/admin-wallets').then((m) => m.AdminWalletsPage),
-        title: 'Portefeuilles · FoodExpress',
+        path: 'gains',
+        loadComponent: () => import('./shared/gains-page').then((m) => m.GainsPage),
+        data: { titreGains: 'EXPRESS FOOD GAINS', taux: 0.25 },
+        title: 'EXPRESS FOOD GAINS · FoodExpress',
       },
+      
     ],
   },
 

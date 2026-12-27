@@ -88,6 +88,16 @@ public class CommandeService {
         if (commande.getModePaiement() == ModePaiement.ESPECES) {
             commande.setStatut(StatutCommande.CONFIRMEE);
         }
+        var lignes = java.util.List.copyOf(commande.getLignes());
+        produitVerifier.reserverStock(lignes);
+        // si l'enregistrement échoue, le stock réservé est rendu
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) produitVerifier.libererStock(lignes);
+                    }
+                });
         Commande enregistree = commandeRepository.save(commande);
 
         // Envoyés après le commit de la transaction
@@ -150,6 +160,9 @@ public class CommandeService {
 
     public void supprimer(Long id) {
         Commande commande = trouverEntite(id);
+        if (commande.getStatut() == StatutCommande.CREEE || commande.getStatut() == StatutCommande.CONFIRMEE) {
+            produitVerifier.libererStock(commande.getLignes());
+        }
         annulationRepository.deleteByCommande_Id(id);
         commandeRepository.delete(commande);
     }

@@ -24,9 +24,14 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
         <div>
           <h1><mat-icon>delivery_dining</mat-icon>Mes livraisons</h1>
           @if (livreur(); as l) {
-            <p>Livreur n° {{ l.id }} · {{ l.typeVehicule | libelle }} · {{ l.disponible ? 'Disponible' : 'En course' }}</p>
+            <p>Livreur n° {{ l.id }} · {{ l.typeVehicule | libelle }} · {{ l.disponible ? 'Disponible' : 'Non disponible' }}</p>
           }
         </div>
+        @if (!auth.estAdmin()) {
+          <button mat-flat-button (click)="basculer()" [disabled]="action()">
+            <mat-icon>{{ livreur()?.disponible ? 'pause_circle' : 'check_circle' }}</mat-icon>{{ livreur()?.disponible ? 'Je ne suis pas disponible' : 'Je suis disponible' }}
+          </button>
+        }
         <button mat-stroked-button (click)="charger()"><mat-icon>refresh</mat-icon>Actualiser</button>
       </div>
 
@@ -129,6 +134,19 @@ export class MyDeliveriesPage {
     } finally {
       this.chargement.set(false);
     }
+  }
+
+  protected basculer(): void {
+    this.action.set(true);
+    this.livraisonService.changerDisponibilite(this.livreur()?.disponible ? 'INDISPONIBLE' : 'DISPONIBLE').subscribe({
+      next: (l) => {
+        this.livreur.set(l);
+        this.action.set(false);
+        this.notification.succes(l.disponible ? 'Vous êtes disponible' : 'Vous n’êtes plus disponible');
+        void this.charger();
+      },
+      error: () => this.action.set(false),
+    });
   }
 
   protected demarrer(l: LivraisonResponse): void {

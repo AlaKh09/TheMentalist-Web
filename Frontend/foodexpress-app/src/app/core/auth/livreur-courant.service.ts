@@ -1,7 +1,7 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Livreur, UserResponse } from '../../models';
-import { LivraisonService } from '../../services/livraison.service';
 import { AuthService } from './auth.service';
 
 export interface LivreurCourant {
@@ -17,12 +17,18 @@ export interface LivreurCourant {
 @Injectable({ providedIn: 'root' })
 export class LivreurCourantService {
   private readonly auth = inject(AuthService);
-  private readonly livraisonService = inject(LivraisonService);
+  private readonly http = inject(HttpClient);
 
   async trouver(): Promise<LivreurCourant> {
     const profil = await this.auth.chargerProfil();
     if (!profil) return { profil: null, livreur: null };
-    const livreurs = await firstValueFrom(this.livraisonService.livreurs());
-    return { profil, livreur: livreurs.find((l) => l.clientid === profil.iduser) ?? null };
+    try {
+      const livreur = await firstValueFrom(this.http.get<Livreur>('/api/livreurs/me'));
+      return { profil, livreur };
+    } catch (erreur) {
+      // 404 : aucune fiche pour ce compte
+      if (erreur instanceof HttpErrorResponse && erreur.status === 404) return { profil, livreur: null };
+      throw erreur;
+    }
   }
 }

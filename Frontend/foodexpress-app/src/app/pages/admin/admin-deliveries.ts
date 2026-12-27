@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../core/notification.service';
@@ -17,13 +18,13 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 /** ADMIN : toutes les livraisons ; créer/assigner pour une commande CONFIRMEE, démarrer, terminer */
 @Component({
   selector: 'fx-admin-deliveries',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading, PrixPipe],
+  imports: [MatMenuModule, RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading, PrixPipe],
   template: `
     <div class="page">
       <div class="page-titre">
         <div>
           <h1><mat-icon>local_shipping</mat-icon>Livraisons</h1>
-          <p>Le livreur assigné est le premier livreur disponible</p>
+          <p>Choisissez un livreur disponible</p>
         </div>
       </div>
       @if (chargement()) {
@@ -37,11 +38,32 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
                 <a [routerLink]="['/commandes', c.id]">Commande n° {{ c.id }}</a>
                 <span class="texte-gris">{{ c.adresseLivraison }}</span>
                 <span class="prix">{{ c.montantTotal | prix }}</span>
-                <button mat-stroked-button (click)="creer(c)" [disabled]="action()"><mat-icon>add_road</mat-icon>Créer et assigner</button>
+                <button mat-stroked-button [matMenuTriggerFor]="choix" [disabled]="action()"><mat-icon>add_road</mat-icon>Assigner à…</button>
+                <mat-menu #choix="matMenu">
+                  @for (v of disponibles(); track v.id) {
+                    <button mat-menu-item (click)="creer(c, v.id)">Livreur n° {{ v.id }} ({{ v.typeVehicule }})</button>
+                  } @empty {
+                    <a mat-menu-item routerLink="/admin/livreurs">Aucun livreur disponible : gérer les fiches</a>
+                  }
+                </mat-menu>
               </div>
             }
           </div>
         }
+        @if (annulees().length) {
+          <div class="carte a-livrer">
+            <h2>Commandes annulées</h2>
+            @for (c of annulees(); track c.id) {
+              <div class="ligne">
+                <a [routerLink]="['/commandes', c.id]">Commande n° {{ c.id }}</a>
+                <span class="texte-gris">{{ c.adresseLivraison }}</span>
+                <span class="prix">{{ c.montantTotal | prix }}</span>
+                <strong>Annulée</strong>
+              </div>
+            }
+          </div>
+        }
+
         <div class="carte">
           <fx-table
             [colonnes]="colonnes"
@@ -92,6 +114,8 @@ export class AdminDeliveriesPage {
   protected readonly lignes = computed(() =>
     this.livraisons().map((l) => ({ ...l, livreurId: l.livreur?.id ?? null, vehicule: l.livreur?.typeVehicule ?? null })),
   );
+  protected readonly disponibles = signal<{ id: number; typeVehicule: string | null; disponible: boolean }[]>([]);
+  protected readonly annulees = computed(() => this.commandes().filter((c) => c.statut === 'ANNULEE'));
   protected readonly aLivrer = computed(() => {
     const avecLivraison = new Set(this.livraisons().map((l) => l.commandeId));
     return this.commandes().filter((c) => c.statut === 'CONFIRMEE' && !avecLivraison.has(c.id));
@@ -101,8 +125,8 @@ export class AdminDeliveriesPage {
     this.charger();
   }
 
-  protected creer(c: CommandeResponse): void {
-    this.executer(this.livraisonService.creerPourCommande(c.id), `Livraison créée pour la commande n° ${c.id}`);
+  protected creer(c: CommandeResponse, livreurId: number): void {
+    this.executer(this.livraisonService.creerPourCommande(c.id, livreurId), `Livraison créée pour la commande n° ${c.id}`);
   }
 
   protected demarrer(l: LivraisonResponse): void {
@@ -131,6 +155,7 @@ export class AdminDeliveriesPage {
   }
 
   private charger(): void {
+    this.livraisonService.livreurs().subscribe((l) => this.disponibles.set(l.filter((v) => v.disponible)));
     forkJoin({
       livraisons: this.livraisonService.lister(),
       commandes: this.commandeService.lister().pipe(catchError(() => of([] as CommandeResponse[]))),

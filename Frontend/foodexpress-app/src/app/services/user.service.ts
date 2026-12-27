@@ -8,6 +8,10 @@ import { AdminUserRequest, Adresse, UserResponse, UserUpdateRequest, ValidationD
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly http = inject(HttpClient);
+
+  nomClient(id: number): Observable<{ nom: string }> {
+    return this.http.get<{ nom: string }>(`/api/User/nom/${id}`);
+  }
   private readonly user = '/api/User';
   private readonly adresse = '/api/Adresse';
 

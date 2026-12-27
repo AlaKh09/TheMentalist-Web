@@ -13,6 +13,11 @@ public interface RestaurantClient {
     ProduitDto trouverProduit(@PathVariable("id") Long id);
 
     /** Restaurants du RESTAURATEUR connecté (partenaireId = iduser de /api/User/me), jeton relayé. */
+    @org.springframework.web.bind.annotation.PostMapping("/interne/stock/{action}")
+    void stock(@PathVariable("action") String action,
+               @org.springframework.web.bind.annotation.RequestHeader("X-Cle-Interne") String cle,
+               @org.springframework.web.bind.annotation.RequestBody List<java.util.Map<String, Object>> lignes);
+
     @GetMapping("/restaurants/mes-restaurants")
     List<RestaurantDto> mesRestaurants();
 }

@@ -45,6 +45,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
                     <mat-icon>add</mat-icon>
                   </button>
                 </div>
+                <span class="texte-gris">{{ a.produit.quantite }} en stock</span>
                 <span class="prix">{{ a.produit.prix * a.quantite | prix }}</span>
                 <button mat-icon-button (click)="panier.retirer(a.produit.id)" aria-label="Retirer">
                   <mat-icon>close</mat-icon>

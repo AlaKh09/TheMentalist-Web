@@ -54,6 +54,11 @@ import { RestaurantFormDialog } from './restaurant-form-dialog';
                 <p class="texte-gris petit">Créé le {{ r.dateCreation | date: 'dd/MM/yyyy' }} · {{ r.produits?.length ?? 0 }} produit(s)</p>
               }
               <div class="ligne-actions">
+                @if (r.statut !== 'EN_ATTENTE_VALIDATION') {
+                  <button mat-flat-button (click)="basculer(r)">
+                    <mat-icon>{{ r.statut === 'OUVERT' ? 'lock' : 'storefront' }}</mat-icon>{{ r.statut === 'OUVERT' ? 'Fermer' : 'Ouvrir' }}
+                  </button>
+                }
                 <button mat-stroked-button (click)="ouvrir(r)"><mat-icon>edit</mat-icon>Modifier</button>
                 <a mat-button [routerLink]="['/restaurateur/produits']" [queryParams]="{ restaurant: r.id }">
                   <mat-icon>lunch_dining</mat-icon>Produits
@@ -119,6 +124,14 @@ export class MyRestaurantsPage {
           this.charger();
         });
       });
+  }
+
+  protected basculer(r: RestaurantResponse): void {
+    const ouvert = r.statut !== 'OUVERT';
+    this.restaurantService.changerOuverture(r.id, ouvert).subscribe(() => {
+      this.notification.succes(ouvert ? 'Restaurant ouvert' : 'Restaurant fermé');
+      this.charger();
+    });
   }
 
   private charger(): void {

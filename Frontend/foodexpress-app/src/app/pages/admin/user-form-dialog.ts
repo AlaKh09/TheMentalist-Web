@@ -37,7 +37,8 @@ const STATUTS: StatutUtilisateur[] = ['ACTIF', 'BLOQUE'];
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Téléphone</mat-label>
-            <input matInput formControlName="telephone" />
+            <input matInput formControlName="telephone" maxlength="8" />
+            <mat-error>8 chiffres commençant par 2, 5 ou 9</mat-error>
           </mat-form-field>
         </div>
         <div class="form-grille">
@@ -80,7 +81,7 @@ export class UserFormDialog {
     prenom: [this.data.prenom ?? ''],
     nom: [this.data.nom ?? ''],
     email: [this.data.email ?? '', Validators.email],
-    telephone: [this.data.telephone ?? ''],
+    telephone: [this.data.telephone ?? '', Validators.pattern(/^[259]\d{7}$/)],
     role: [this.data.role ?? ('CLIENT' as Role), Validators.required],
     statut: [this.data.statut ?? ('ACTIF' as StatutUtilisateur), Validators.required],
   });

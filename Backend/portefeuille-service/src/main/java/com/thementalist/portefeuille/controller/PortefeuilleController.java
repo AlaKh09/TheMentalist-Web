@@ -65,6 +65,11 @@ public class PortefeuilleController {
         return ResponseEntity.ok(portefeuilleService.trouverParLivreur(livreurId));
     }
 
+    @PostMapping("/{livreurId}/versement")
+    public ResponseEntity<PortefeuilleResponse> verser(@PathVariable("livreurId") Long livreurId) {
+        return ResponseEntity.ok(portefeuilleService.verser(livreurId));
+    }
+
     @DeleteMapping("/{livreurId}")
     @Operation(summary = "Supprimer le portefeuille d'un livreur (seulement s'il n'a aucune transaction)")
     @ApiResponse(responseCode = "204", description = "Portefeuille supprimé")

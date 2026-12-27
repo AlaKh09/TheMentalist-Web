@@ -197,7 +197,10 @@ public class DemandeCompteService {
 
         User u = demandeEnAttente(id);
 
-        u.setStatut(Statut.BLOQUE);
+        // Seul un nouvel inscrit (sans aucun role) est bloque
+        if (u.getKeycloakId() == null || keycloak.getRolesMetier(u.getKeycloakId()).isEmpty()) {
+            u.setStatut(Statut.BLOQUE);
+        }
         u.setStatutDemande(StatutDemande.REFUSEE);
 
         return ur.save(u);

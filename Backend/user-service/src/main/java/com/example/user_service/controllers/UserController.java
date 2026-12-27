@@ -39,6 +39,21 @@ public class UserController {
 
     // Consulter son propre profil
     @PreAuthorize("isAuthenticated()")
+    /** Nom seul, pour le restaurateur et l'admin. */
+    @GetMapping("/nom/{id}")
+    public java.util.Map<String, String> nomClient(
+            @PathVariable("id") Long id, @AuthenticationPrincipal Jwt jwt) {
+        java.util.Map<?, ?> realm = jwt.getClaim("realm_access");
+        java.util.Collection<?> roles = realm == null ? java.util.List.of() : (java.util.Collection<?>) realm.get("roles");
+        if (!roles.contains("RESTAURATEUR") && !roles.contains("ADMIN")) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+        var u = iUser.getUserById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND));
+        String nom = ((u.getPrenom() == null ? "" : u.getPrenom()) + " " + (u.getNom() == null ? "" : u.getNom())).trim();
+        return java.util.Map.of("nom", nom);
+    }
+
     @GetMapping("/me")
     public UserResponse getCurrentUser(
             @AuthenticationPrincipal Jwt jwt) {

@@ -83,6 +83,9 @@ public class SecurityConfig {
 
                         // ===== MS RESTAURANT =====
 
+                        // Donnees privees : doit rester AVANT la regle publique
+                        .pathMatchers(HttpMethod.GET, "/restaurants/*/commandes/**", "/restaurants/*/livraisons/**")
+                        .hasAnyRole("RESTAURATEUR", "ADMIN")
                         .pathMatchers(HttpMethod.GET,
                                 "/restaurants/**",
                                 "/produits/**"
@@ -129,11 +132,11 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:8081")
+                List.of("http://localhost:4200")
         );
 
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
 
         configuration.setAllowedHeaders(

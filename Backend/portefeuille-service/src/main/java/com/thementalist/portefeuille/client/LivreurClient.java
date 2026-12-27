@@ -13,6 +13,9 @@ public interface LivreurClient {
     @GetMapping("/api/livreurs/{id}")
     LivreurDto trouverLivreur(@PathVariable("id") Long id);
 
+    @GetMapping("/api/livreurs/me")
+    LivreurDto moi();
+
     @GetMapping("/api/livreurs")
     List<LivreurDto> lister();
 }

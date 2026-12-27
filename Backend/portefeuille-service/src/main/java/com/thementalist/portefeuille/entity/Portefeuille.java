@@ -28,6 +28,11 @@ public class Portefeuille {
     @Column(nullable = false)
     private Double solde = 0.0;
 
+    /** Espèces encaissées par le livreur, à verser à l'application. */
+    private Double especes = 0.0;
+
+    private Boolean bloque = false;
+
     @Column(nullable = false)
     private LocalDateTime dateCreation;
 

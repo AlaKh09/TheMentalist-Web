@@ -1,3 +1,6 @@
+import { MatDialog } from '@angular/material/dialog';
+import { UserService } from '../../services/user.service';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -57,6 +60,7 @@ interface LigneCommande extends CommandeResponse {
       }
 
       <ng-template #actions let-c>
+        <button mat-icon-button (click)="voirClient(c)" matTooltip="Client"><mat-icon>person</mat-icon></button>
         <a mat-icon-button [routerLink]="['/commandes', c.id]" matTooltip="Détail"><mat-icon>visibility</mat-icon></a>
         @if (transitionsDe(c.statut).length) {
           <button mat-icon-button [matMenuTriggerFor]="menu" matTooltip="Changer le statut"><mat-icon>sync_alt</mat-icon></button>
@@ -65,11 +69,6 @@ interface LigneCommande extends CommandeResponse {
               <button mat-menu-item (click)="changerStatut(c, s)"><fx-statut [statut]="s" /></button>
             }
           </mat-menu>
-        }
-        @if (c.statut === 'CONFIRMEE' && c.livraison === '—') {
-          <button mat-icon-button (click)="creerLivraison(c)" matTooltip="Créer la livraison (affecte un livreur)">
-            <mat-icon>local_shipping</mat-icon>
-          </button>
         }
       </ng-template>
     </div>
@@ -82,6 +81,16 @@ interface LigneCommande extends CommandeResponse {
 })
 export class ReceivedOrdersPage {
   private readonly auth = inject(AuthService);
+  private readonly userService = inject(UserService);
+  private readonly dialog = inject(MatDialog);
+
+  protected voirClient(c: CommandeResponse): void {
+    this.userService.nomClient(c.clientId).subscribe((client) =>
+      this.dialog.open(ConfirmDialog, {
+        data: { titre: client.nom || 'Client', message: `Adresse de livraison : ${c.adresseLivraison}`, confirmer: 'Fermer' },
+      }),
+    );
+  }
   private readonly restaurantService = inject(RestaurantService);
   private readonly commandeService = inject(CommandeService);
   private readonly livraisonService = inject(LivraisonService);

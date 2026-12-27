@@ -17,8 +17,8 @@ export class LivraisonService {
   }
 
   /** Crée la livraison d'une commande et l'affecte à un livreur disponible */
-  creerPourCommande(commandeId: number): Observable<LivraisonResponse> {
-    return this.http.post<LivraisonResponse>(`/api/livraisons/commande/${commandeId}`, {});
+  creerPourCommande(commandeId: number, livreurId?: number): Observable<LivraisonResponse> {
+    return this.http.post<LivraisonResponse>(`/api/livraisons/commande/${commandeId}${livreurId ? `?livreurId=${livreurId}` : ''}`, {});
   }
 
   /** ASSIGNEE -> EN_COURS */
@@ -29,6 +29,10 @@ export class LivraisonService {
   /** EN_COURS -> LIVREE */
   terminer(id: number): Observable<LivraisonResponse> {
     return this.http.patch<LivraisonResponse>(`/api/livraisons/${id}/terminer`, {});
+  }
+
+  changerDisponibilite(statut: 'DISPONIBLE' | 'INDISPONIBLE'): Observable<Livreur> {
+    return this.http.patch<Livreur>(`/api/livreurs/me/disponibilite?statut=${statut}`, {});
   }
 
   livreurs(): Observable<Livreur[]> {

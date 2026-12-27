@@ -26,6 +26,8 @@ public class AnnulationCommandeService {
     /** Absent si foodexpress.rabbitmq.enabled=false. */
     private final ObjectProvider<CommandeEventPublisher> eventPublisher;
     private final AccesCommandeService accesCommandeService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ProduitVerifier produitVerifier;
 
     public AnnulationCommandeService(
             CommandeService commandeService,
@@ -82,6 +84,7 @@ public class AnnulationCommandeService {
         }
         annulationRepository.save(new AnnulationCommande(commande, motif));
         commande.setStatut(StatutCommande.ANNULEE);
+        produitVerifier.libererStock(commande.getLignes());
         Commande enregistree = commandeRepository.save(commande);
         eventPublisher.ifAvailable(publisher -> publisher.publierAnnulee(enregistree, motif));
         return CommandeResponse.from(enregistree);

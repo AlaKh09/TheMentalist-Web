@@ -29,9 +29,10 @@ public class LivraisonController {
     }
 
     @GetMapping
-    public ResponseEntity<List<LivraisonResponse>> getAll() {
+    public ResponseEntity<List<LivraisonResponse>> getAll(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         return ResponseEntity.ok(
-                livraisonService.getAllLivraisons().stream()
+                livraisonService.getLivraisonsVisibles(authorization).stream()
                         .map(LivraisonResponse::from)
                         .toList());
     }
@@ -69,10 +70,11 @@ public class LivraisonController {
     @PostMapping("/commande/{commandeId}")
     public ResponseEntity<LivraisonResponse> creer(
             @PathVariable Long commandeId,
+            @RequestParam(required = false) Long livreurId,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
 
         LivraisonResponse livraison = LivraisonResponse.from(
-                livraisonService.creerLivraison(commandeId, authorization));
+                livraisonService.creerLivraison(commandeId, livreurId, authorization));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(livraison);
     }

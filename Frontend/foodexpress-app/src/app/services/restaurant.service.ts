@@ -40,6 +40,10 @@ export class RestaurantService {
   }
 
   /** Le statut n'est pris en compte que pour un ADMIN */
+  changerOuverture(id: number, ouvert: boolean): Observable<RestaurantResponse> {
+    return this.http.patch<RestaurantResponse>(`/restaurants/${id}/ouverture?ouvert=${ouvert}`, {});
+  }
+
   modifier(id: number, req: RestaurantRequest): Observable<RestaurantResponse> {
     return this.http.put<RestaurantResponse>(`/restaurants/${id}`, req);
   }

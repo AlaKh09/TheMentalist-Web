@@ -19,7 +19,9 @@ import { RestaurantCard } from './restaurant-card';
       <p class="slogan">Application de livraison 100 % tunisienne</p>
       <p class="phrase">Des prix proches de ceux du restaurant</p>
       <div class="ligne-actions centre">
-        <a mat-flat-button routerLink="/restos" class="gros"><mat-icon>restaurant_menu</mat-icon>Commander</a>
+        @if (!auth.connecte() || auth.peutAcheter()) {
+          <a mat-flat-button routerLink="/restos" class="gros"><mat-icon>restaurant_menu</mat-icon>Commander</a>
+        }
         <a mat-stroked-button routerLink="/restos" class="gros">Voir les restaurants</a>
       </div>
       @if (!auth.connecte()) {

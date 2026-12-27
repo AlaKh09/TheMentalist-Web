@@ -42,6 +42,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/paiements/*/compensations")
                         .hasAnyRole("ADMIN", "CLIENT", "SYSTEM")
                         .requestMatchers("/api/paiements/*/compensations").denyAll()
+                        // Seul un admin confirme un paiement
+                        .requestMatchers(HttpMethod.POST, "/api/paiements/*/confirmation").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/paiements/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/paiements/**")
                         .hasRole("ADMIN")

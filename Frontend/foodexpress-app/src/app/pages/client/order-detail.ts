@@ -93,7 +93,7 @@ export class OrderDetailPage {
   protected readonly estClientOuAdmin = computed(() => this.auth.aUnRole('CLIENT', 'ADMIN'));
   protected readonly lignesModifiables = computed(() => this.estClientOuAdmin() && this.commande()?.statut === 'CREEE');
   protected readonly peutAnnuler = computed(
-    () => this.estClientOuAdmin() && ['CREEE', 'CONFIRMEE'].includes(this.commande()?.statut ?? ''),
+    () => this.auth.estAdmin() && ['CREEE', 'CONFIRMEE'].includes(this.commande()?.statut ?? ''),
   );
   protected readonly transitions = computed(() => {
     const c = this.commande();
@@ -117,7 +117,7 @@ export class OrderDetailPage {
   protected readonly peutConfirmerPaiement = computed(() => this.estAdmin() && this.paiement()?.statut === 'EN_ATTENTE');
   /** Livraison : création si CONFIRMEE sans livraison (restaurateur, admin) */
   protected readonly peutCreerLivraison = computed(
-    () => this.auth.aUnRole('RESTAURATEUR', 'ADMIN') && this.commande()?.statut === 'CONFIRMEE' && !this.livraison(),
+    () => this.auth.aUnRole('ADMIN') && this.commande()?.statut === 'CONFIRMEE' && !this.livraison(),
   );
   protected readonly produitsDisponibles = computed(() => this.produits().filter((p) => p.disponibilite));
   protected readonly retour = computed(() => {

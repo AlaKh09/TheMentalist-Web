@@ -1,4 +1,5 @@
 package com.example.user_service.controllers;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.user_service.entities.Adresse;
 import com.example.user_service.entities.User;
 import com.example.user_service.services.iAdresse;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/api/Adresse")
 @RequiredArgsConstructor
 public class AdresseController {

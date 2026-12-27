@@ -147,7 +147,7 @@ export class RestaurantDetailPage {
   protected readonly restaurant = signal<RestaurantResponse | null>(null);
   protected readonly produits = signal<ProduitResponse[]>([]);
   protected readonly peutCommander = computed(
-    () => this.auth.aUnRole('CLIENT', 'ADMIN') && this.restaurant()?.statut === 'OUVERT',
+    () => this.auth.peutAcheter() && this.restaurant()?.statut === 'OUVERT',
   );
 
   constructor() {

@@ -45,9 +45,9 @@ export class PanierService {
     const articles = [...etat.articles];
     const existant = articles.find((a) => a.produit.id === produit.id);
     if (existant) {
-      existant.quantite += quantite;
+      existant.quantite = Math.min(existant.quantite + quantite, produit.quantite);
     } else {
-      articles.push({ produit, quantite });
+      articles.push({ produit, quantite: Math.min(quantite, produit.quantite) });
     }
     this.mettreAJour({ restaurantId: restaurant.id, restaurantNom: restaurant.nom, articles });
   }
@@ -57,7 +57,7 @@ export class PanierService {
       this.retirer(produitId);
       return;
     }
-    const articles = this.etat().articles.map((a) => (a.produit.id === produitId ? { ...a, quantite } : a));
+    const articles = this.etat().articles.map((a) => (a.produit.id === produitId ? { ...a, quantite: Math.min(quantite, a.produit.quantite) } : a));
     this.mettreAJour({ ...this.etat(), articles });
   }
 

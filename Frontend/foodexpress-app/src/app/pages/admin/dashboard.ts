@@ -53,10 +53,10 @@ function ouVide<T>(obs: Observable<T[]>): Observable<T[] | null> {
             <mat-icon>receipt_long</mat-icon>
             <div><span>Commandes</span><strong>{{ commandes()?.length ?? '—' }}</strong></div>
           </a>
-          <div class="carte stat vert">
+          <a class="carte stat vert" routerLink="/admin/gains">
             <mat-icon>savings</mat-icon>
-            <div><span>Chiffre d'affaires (livrées)</span><strong>{{ chiffreAffaires() | prix }}</strong></div>
-          </div>
+            <div><span>EXPRESS FOOD GAINS</span><strong>{{ chiffreAffaires() * 0.25 | prix }}</strong></div>
+          </a>
           <div class="carte stat bleu">
             <mat-icon>trending_up</mat-icon>
             <div><span>Montant commandé (hors annulées)</span><strong>{{ montantCommande() | prix }}</strong></div>

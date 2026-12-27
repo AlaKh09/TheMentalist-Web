@@ -9,7 +9,7 @@ import { NotificationService } from '../../core/notification.service';
 import { CommandeResponse, RestaurantResponse, STATUTS_COMMANDE } from '../../models';
 import { CommandeService } from '../../services/commande.service';
 import { RestaurantService } from '../../services/restaurant.service';
-import { ConfirmDialog } from '../../shared/components/confirm-dialog';
+import { MotifDialog } from '../../shared/components/motif-dialog';
 import { Colonne, DataTable } from '../../shared/components/data-table';
 import { Loading } from '../../shared/components/loading';
 
@@ -34,7 +34,9 @@ import { Loading } from '../../shared/components/loading';
       }
       <ng-template #actions let-c>
         <a mat-icon-button [routerLink]="['/commandes', c.id]" matTooltip="Détail et actions"><mat-icon>visibility</mat-icon></a>
-        <button mat-icon-button (click)="supprimer(c)" matTooltip="Supprimer"><mat-icon>delete</mat-icon></button>
+        @if (c.statut === 'CREEE' || c.statut === 'CONFIRMEE') {
+          <button mat-icon-button (click)="annuler(c)" matTooltip="Annuler"><mat-icon>cancel</mat-icon></button>
+        }
       </ng-template>
     </div>
   `,
@@ -77,17 +79,15 @@ export class AdminOrdersPage {
     });
   }
 
-  protected supprimer(c: CommandeResponse): void {
+  protected annuler(c: CommandeResponse): void {
     this.dialog
-      .open(ConfirmDialog, {
-        data: { titre: 'Supprimer la commande', message: `Supprimer définitivement la commande n° ${c.id} ?`, confirmer: 'Supprimer', danger: true },
-      })
+      .open(MotifDialog, { data: { titre: `Annuler la commande n° ${c.id}`, confirmer: 'Annuler la commande' } })
       .afterClosed()
-      .subscribe((ok) => {
-        if (!ok) return;
-        this.commandeService.supprimer(c.id).subscribe(() => {
-          this.commandes.update((liste) => liste.filter((x) => x.id !== c.id));
-          this.notification.succes(`Commande n° ${c.id} supprimée`);
+      .subscribe((motif?: string) => {
+        if (!motif) return;
+        this.commandeService.annuler(c.id, motif).subscribe(() => {
+          this.commandes.update((liste) => liste.map((x) => (x.id === c.id ? { ...x, statut: 'ANNULEE' as const } : x)));
+          this.notification.succes(`Commande n° ${c.id} annulée`);
         });
       });
   }

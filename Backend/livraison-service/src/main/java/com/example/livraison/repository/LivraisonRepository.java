@@ -11,6 +11,9 @@ import java.util.Optional;
 
 @Repository
 public interface LivraisonRepository extends JpaRepository<Livraison, Long> {
+    boolean existsByLivreur_IdAndStatutIn(Long livreurId,
+            java.util.Collection<com.example.livraison.entity.StatutLivraison> statuts);
+
 
     @Override
     @EntityGraph(attributePaths = "livreur")

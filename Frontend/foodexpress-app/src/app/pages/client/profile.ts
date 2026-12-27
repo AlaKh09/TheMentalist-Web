@@ -67,7 +67,7 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
                 <mat-form-field appearance="outline">
                   <mat-label>Téléphone</mat-label>
                   <input matInput formControlName="telephone" />
-                  <mat-error>Numéro invalide</mat-error>
+                  <mat-error>8 chiffres commençant par 2, 5 ou 9</mat-error>
                 </mat-form-field>
               </div>
               <p class="texte-gris petit">L'email est géré par Keycloak et ne peut pas être modifié ici.</p>
@@ -181,7 +181,7 @@ export class ProfilePage {
   protected readonly form = this.fb.group({
     prenom: ['', Validators.required],
     nom: ['', Validators.required],
-    telephone: ['', Validators.pattern(/^[+0-9 ]{6,20}$/)],
+    telephone: ['', Validators.pattern(/^[259]\d{7}$/)],
   });
 
   protected readonly adresseForm = this.fb.group({

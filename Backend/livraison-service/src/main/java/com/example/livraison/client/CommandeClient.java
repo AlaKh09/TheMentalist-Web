@@ -11,6 +11,11 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface CommandeClient {
 
     @GetMapping("/api/commandes/{id}")
+    java.util.Map<String, Object> getDetails(
+            @PathVariable("id") Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization);
+
+    @GetMapping("/api/commandes/{id}")
     ResponseEntity<Void> getCommande(
             @PathVariable("id") Long id,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization);

@@ -30,6 +30,8 @@ public class LivraisonService {
     private final ApplicationEventPublisher eventPublisher;
     private final CommandeClient commandeClient;
     private final UserClient userClient;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.livraison.client.PortefeuilleClient portefeuilleClient;
 
     public LivraisonService(
             LivraisonRepository livraisonRepository,
@@ -50,6 +52,16 @@ public class LivraisonService {
         return livraisonRepository.findAll();
     }
 
+    public List<Livraison> getLivraisonsVisibles(String authorization) {
+        UserResponse moi = getCurrentUser(authorization);
+        if ("ADMIN".equals(moi.role())) {
+            return getAllLivraisons();
+        }
+        return getAllLivraisons().stream()
+                .filter(l -> l.getLivreur() != null && moi.iduser().equals(l.getLivreur().getClientid()))
+                .toList();
+    }
+
     // GET BY ID
     public Livraison getLivraisonById(Long id, String authorization) {
 
@@ -65,9 +77,15 @@ public class LivraisonService {
         return livraison;
     }
 
-    // CREATE DELIVERY
+    // Affectation automatique (premier livreur disponible)
     @Transactional
     public Livraison creerLivraison(Long commandeId, String authorization) {
+        return creerLivraison(commandeId, null, authorization);
+    }
+
+    // CREATE DELIVERY
+    @Transactional
+    public Livraison creerLivraison(Long commandeId, Long livreurId, String authorization) {
 
         if (livraisonRepository.existsByCommandeId(commandeId)) {
             throw new ResponseStatusException(
@@ -78,13 +96,16 @@ public class LivraisonService {
 
         verifierCommande(commandeId, authorization);
 
-        Livreur livreur = livreurRepository
-                .findFirstByDisponibleTrueOrderByIdAsc()
+        Livreur livreur = (livreurId == null
+                ? livreurRepository.findFirstByDisponibleTrueOrderByIdAsc()
+                : livreurRepository.findById(livreurId).filter(Livreur::isDisponible))
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.CONFLICT,
                                 "No delivery driver is available"
                         ));
+
+        verifierNonBloque(livreur.getId(), authorization);
 
         Livraison livraison = new Livraison();
 
@@ -118,6 +139,9 @@ public class LivraisonService {
             );
         }
 
+        if ("ANNULEE".equals(commandeClient.getDetails(livraison.getCommandeId(), authorization).get("statut"))) {
+            return abandonner(livraison);
+        }
         livraison.setStatut(StatutLivraison.EN_COURS);
 
         Livraison saved = livraisonRepository.save(livraison);
@@ -141,6 +165,14 @@ public class LivraisonService {
             );
         }
 
+        var commande = commandeClient.getDetails(livraison.getCommandeId(), authorization);
+        if ("ANNULEE".equals(commande.get("statut"))) {
+            return abandonner(livraison);
+        }
+        // le livreur gagne 5 % du total de la commande
+        Double gain = commande.get("montantTotal") instanceof Number total
+                ? Math.round(total.doubleValue() * 0.05 * 1000) / 1000.0
+                : null;
         livraison.setStatut(StatutLivraison.LIVREE);
         livraison.setDateLivraison(LocalDateTime.now());
 
@@ -151,7 +183,9 @@ public class LivraisonService {
 
         Livraison saved = livraisonRepository.save(livraison);
 
-        publishNotification("livraison.terminee", saved);
+        Double especes = "ESPECES".equals(commande.get("modePaiement"))
+                && commande.get("montantTotal") instanceof Number montant ? montant.doubleValue() : null;
+        publishNotification("livraison.terminee", saved, gain, especes);
 
         return saved;
     }
@@ -267,14 +301,44 @@ public class LivraisonService {
         }
     }
 
+    /** Commande annulée : la livraison est annulée et le livreur libéré, sans gain. */
+    private Livraison abandonner(Livraison livraison) {
+        livraison.setStatut(StatutLivraison.ANNULEE);
+        Livreur livreur = livraison.getLivreur();
+        livreur.setDisponible(true);
+        livreurRepository.save(livreur);
+        return livraisonRepository.save(livraison);
+    }
+
+    /** 409 si le livreur détient 500 DT d'espèces ou plus. */
+    public void verifierNonBloque(Long livreurId, String authorization) {
+        if (portefeuilleClient == null) return;
+        try {
+            if (Boolean.TRUE.equals(portefeuilleClient.getPortefeuille(livreurId, authorization).get("bloque"))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Livreur bloqué : espèces à verser à l'administrateur");
+            }
+        } catch (FeignException.NotFound exception) {
+            // pas encore de portefeuille : rien à verser
+        } catch (FeignException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service portefeuille indisponible");
+        }
+    }
+
     // PUBLISH NOTIFICATION
     private void publishNotification(String routingKey, Livraison livraison) {
+        publishNotification(routingKey, livraison, null, null);
+    }
+
+    private void publishNotification(String routingKey, Livraison livraison, Double frais, Double especes) {
 
         var event = new LivraisonEvent(
                 livraison.getId(),
                 livraison.getCommandeId(),
                 livraison.getLivreur().getId(),
-                livraison.getStatut().name()
+                livraison.getStatut().name(),
+                frais,
+                especes
         );
 
         eventPublisher.publishEvent(

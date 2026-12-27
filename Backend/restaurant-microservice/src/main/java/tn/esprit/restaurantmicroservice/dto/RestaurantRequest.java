@@ -12,7 +12,8 @@ public record RestaurantRequest(
         @NotBlank @Size(max = 100) String nom,
         @NotBlank @Email String email,
         @NotBlank String adresse,
-        @NotBlank String telephone,
+        @NotBlank @jakarta.validation.constraints.Pattern(regexp = "[259]\\d{7}", message = "8 chiffres commençant par 2, 5 ou 9")
+        String telephone,
         StatutRestaurant statut,
         String description,
         Long partenaireId,

@@ -159,9 +159,7 @@ export class Navbar {
 
   protected readonly nav = computed(() => navigationPour(this.auth.roles()));
   /** Client : toujours ; admin : dès qu'il a commencé un panier */
-  protected readonly afficherPanier = computed(
-    () => this.auth.estClient() || (this.auth.estAdmin() && !this.panier.estVide()),
-  );
+  protected readonly afficherPanier = computed(() => this.auth.peutAcheter());
 
   protected groupeActif(liens: { chemin: string }[]): boolean {
     return liens.some((l) => this.router.url.startsWith(l.chemin));

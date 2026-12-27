@@ -70,29 +70,18 @@ public class AccesPortefeuilleService {
         if (!actif || !estLivreurSansAdmin()) {
             return Optional.empty();
         }
-        UtilisateurDto moi;
-        List<LivreurDto> livreurs;
+        // Acces refuse par defaut : sans fiche livreur, on ne montre rien
         try {
-            moi = utilisateurClient.moi();
-            livreurs = livreurClient.lister();
+            LivreurDto moi = livreurClient.moi();
+            if (moi == null || moi.id() == null) {
+                throw new AccesInterditException("Aucun livreur n'est associé à votre compte");
+            }
+            return Optional.of(moi.id());
+        } catch (FeignException.NotFound exception) {
+            throw new AccesInterditException("Aucun livreur n'est associé à votre compte");
         } catch (FeignException exception) {
-            throw new ServiceIndisponibleException("Service utilisateur ou livraison indisponible");
+            throw new ServiceIndisponibleException("Service livraison indisponible");
         }
-        if (moi == null || moi.id() == null) {
-            throw new ServiceIndisponibleException("Profil utilisateur introuvable dans le service utilisateur");
-        }
-        if (livreurs.stream().noneMatch(l -> l.clientid() != null)) {
-            log.warn("Contrôle du portefeuille impossible pour l'utilisateur {} : aucun livreur n'a de clientid "
-                    + "dans livraison-service (champ non renvoyé). Accès non filtré.", moi.id());
-            return Optional.empty();
-        }
-        return livreurs.stream()
-                .filter(l -> Objects.equals(l.clientid(), moi.id()))
-                .map(LivreurDto::id)
-                .findFirst()
-                .or(() -> {
-                    throw new AccesInterditException("Aucun livreur n'est associé à votre compte");
-                });
     }
 
     private static boolean estLivreurSansAdmin() {

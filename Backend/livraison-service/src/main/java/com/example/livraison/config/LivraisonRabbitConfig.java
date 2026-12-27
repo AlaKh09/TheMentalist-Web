@@ -47,7 +47,11 @@ public class LivraisonRabbitConfig {
                 event.livraisonId(), action, event.commandeId(), event.livreurId());
     }
 
-    public record LivraisonEvent(Long livraisonId, Long commandeId, Long livreurId, String statut) {
+    public record LivraisonEvent(Long livraisonId, Long commandeId, Long livreurId, String statut,
+                                 Double fraisLivraison, Double montantEspeces) {
+        public LivraisonEvent(Long livraisonId, Long commandeId, Long livreurId, String statut) {
+            this(livraisonId, commandeId, livreurId, statut, null, null);
+        }
     }
 
     public record LivraisonNotification(String routingKey, LivraisonEvent event) {

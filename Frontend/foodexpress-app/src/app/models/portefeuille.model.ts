@@ -7,6 +7,8 @@ export interface PortefeuilleResponse {
   solde: number;
   dateCreation: string;
   nombreTransactions: number;
+  especes: number;
+  bloque: boolean;
 }
 
 export interface TransactionResponse {

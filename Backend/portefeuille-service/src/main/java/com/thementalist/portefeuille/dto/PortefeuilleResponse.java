@@ -9,7 +9,9 @@ public record PortefeuilleResponse(
         Long livreurId,
         Double solde,
         LocalDateTime dateCreation,
-        long nombreTransactions
+        long nombreTransactions,
+        Double especes,
+        boolean bloque
 ) {
     public static PortefeuilleResponse from(Portefeuille portefeuille, long nombreTransactions) {
         return new PortefeuilleResponse(
@@ -17,7 +19,9 @@ public record PortefeuilleResponse(
                 portefeuille.getLivreurId(),
                 portefeuille.getSolde(),
                 portefeuille.getDateCreation(),
-                nombreTransactions
+                nombreTransactions,
+                portefeuille.getEspeces() == null ? 0.0 : portefeuille.getEspeces(),
+                Boolean.TRUE.equals(portefeuille.getBloque())
         );
     }
 }

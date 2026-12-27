@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, firstValueFrom, of } from 'rxjs';
+import { PortefeuilleService } from '../../services/portefeuille.service';
 import { NotificationService } from '../../core/notification.service';
 import { Livreur, LivreurRequest, TYPES_VEHICULE, UserResponse } from '../../models';
 import { LivraisonService } from '../../services/livraison.service';
@@ -106,7 +106,7 @@ export class LivreurFormDialog {
 /** ADMIN : liste, création, modification, suppression des livreurs */
 @Component({
   selector: 'fx-admin-couriers',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, DataTable, Loading],
   template: `
     <div class="page">
       <div class="page-titre">
@@ -124,9 +124,9 @@ export class LivreurFormDialog {
         </div>
       }
       <ng-template #actions let-l>
-        <a mat-icon-button routerLink="/admin/portefeuilles" [queryParams]="{ livreur: l.id }" matTooltip="Portefeuille">
-          <mat-icon>account_balance_wallet</mat-icon>
-        </a>
+        @if (l.enEspeces > 0) {
+          <button mat-icon-button (click)="verser(l)" matTooltip="Espèces reçues (débloquer)"><mat-icon>payments</mat-icon></button>
+        }
         <button mat-icon-button (click)="ouvrir(l)" matTooltip="Modifier"><mat-icon>edit</mat-icon></button>
         <button mat-icon-button (click)="supprimer(l)" matTooltip="Supprimer"><mat-icon>delete</mat-icon></button>
       </ng-template>
@@ -135,6 +135,7 @@ export class LivreurFormDialog {
 })
 export class AdminCouriersPage {
   private readonly livraisonService = inject(LivraisonService);
+  private readonly portefeuilleService = inject(PortefeuilleService);
   private readonly userService = inject(UserService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
@@ -145,11 +146,13 @@ export class AdminCouriersPage {
     { cle: 'typeVehicule', libelle: 'Véhicule', type: 'enum' },
     { cle: 'dispo', libelle: 'Disponible' },
     { cle: 'position', libelle: 'Position' },
+    { cle: 'enEspeces', libelle: 'Espèces à verser', type: 'prix' },
+    { cle: 'compteEtat', libelle: 'État' },
   ];
   protected readonly chargement = signal(true);
   private readonly livreurs = signal<Livreur[]>([]);
   private utilisateurs: UserResponse[] = [];
-  protected readonly lignes = signal<(Livreur & { compte: string; dispo: string; position: string })[]>([]);
+  protected readonly lignes = signal<(Livreur & { compte: string; dispo: string; position: string; enEspeces: number; compteEtat: string })[]>([]);
 
   constructor() {
     void this.charger();
@@ -164,6 +167,21 @@ export class AdminCouriersPage {
         const appel = livreur ? this.livraisonService.modifierLivreur(livreur.id, req) : this.livraisonService.creerLivreur(req);
         appel.subscribe(() => {
           this.notification.succes(livreur ? 'Livreur modifié' : 'Livreur créé');
+          void this.charger();
+        });
+      });
+  }
+
+  protected verser(l: Livreur & { enEspeces: number }): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: { titre: 'Espèces reçues', message: `Confirmer la réception de ${l.enEspeces} DT du livreur n° ${l.id} ?`, confirmer: 'Confirmer' },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.portefeuilleService.verser(l.id).subscribe(() => {
+          this.notification.succes('Espèces enregistrées, compte débloqué');
           void this.charger();
         });
       });
@@ -186,6 +204,8 @@ export class AdminCouriersPage {
 
   private async charger(): Promise<void> {
     try {
+      const portefeuilles = await firstValueFrom(this.portefeuilleService.lister().pipe(catchError(() => of([]))));
+      const caisses = new Map(portefeuilles.map((p) => [p.livreurId, p]));
       const [livreurs, utilisateurs] = await Promise.all([
         firstValueFrom(this.livraisonService.livreurs()),
         firstValueFrom(this.userService.lister().pipe(catchError(() => of([] as UserResponse[])))),
@@ -198,6 +218,8 @@ export class AdminCouriersPage {
           ...l,
           compte: l.clientid != null ? `n° ${l.clientid} ${noms.get(l.clientid) ?? ''}`.trim() : '—',
           dispo: l.disponible ? 'Oui' : 'Non',
+          enEspeces: caisses.get(l.id)?.especes ?? 0,
+          compteEtat: caisses.get(l.id)?.bloque ? 'Bloqué' : 'Actif',
           position: `${l.latitude ?? '—'}, ${l.longitude ?? '—'}`,
         })),
       );

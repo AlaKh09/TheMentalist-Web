@@ -25,6 +25,8 @@ export class AuthService {
   readonly estAdmin = computed(() => this.roles().includes('ADMIN'));
 
   /** Connecté sans aucun rôle FoodExpress : compte créé par inscription, pas encore validé */
+  /** Seul un compte purement client commande pour lui-même */
+  readonly peutAcheter = computed(() => this.estClient() && !this.estAdmin() && !this.estRestaurateur() && !this.estLivreur());
   readonly sansRole = computed(() => this.connecte() && this.roles().length === 0);
   /** Demande refusée par l'admin */
   readonly demandeRefusee = computed(() => this.sansRole() && this.profil()?.statutDemande === 'REFUSEE');
@@ -91,6 +93,10 @@ export class AuthService {
       this.chargementProfil = firstValueFrom(this.userService.moi())
         .then((p) => {
           this.profil.set(p);
+          // rôle attribué à l'instant par le backend : on rafraîchit le jeton
+          if (p.role === 'CLIENT' && !p.statutDemande && this.roles().length === 0) {
+            void this.keycloak.updateToken(-1);
+          }
           return p;
         })
         .catch(() => {

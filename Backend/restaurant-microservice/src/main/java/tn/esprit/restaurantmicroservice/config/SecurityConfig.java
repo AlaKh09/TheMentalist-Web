@@ -46,6 +46,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/restaurants/mes-restaurants")
                         .hasRole("RESTAURATEUR")
 
+                        // Donnees privees : doit rester AVANT la regle publique
+                        .requestMatchers(HttpMethod.GET, "/restaurants/*/commandes/**", "/restaurants/*/livraisons/**")
+                        .hasAnyRole("RESTAURATEUR", "ADMIN")
                         .requestMatchers(HttpMethod.GET,
                                 "/restaurants/**",
                                 "/produits/**"
@@ -66,6 +69,7 @@ public class SecurityConfig {
                                 "/produits/**"
                         ).hasAnyRole("RESTAURATEUR", "ADMIN")
 
+                        .requestMatchers("/interne/stock/**").permitAll()
                         .anyRequest().authenticated()
                 )
 
