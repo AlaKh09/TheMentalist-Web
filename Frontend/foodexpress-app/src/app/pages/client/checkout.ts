@@ -1,3 +1,4 @@
+import { AideService } from '../../services/aide.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -109,7 +110,10 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
             @if (!commande()) {
               <p>Livraison à : <strong>{{ form.value.adresseLivraison }}</strong></p>
               <p>Paiement : <strong>{{ form.value.modePaiement | libelle }}</strong></p>
-              <p class="total">À payer : <span class="prix">{{ panier.total() | prix }}</span></p>
+              @if (solde() > 0) {
+                <p>Compensation appliquée automatiquement : -{{ (solde() < panier.total() ? solde() : panier.total()) | prix }}</p>
+              }
+              <p class="total">À payer : <span class="prix">{{ (solde() < panier.total() ? panier.total() - solde() : 0) | prix }}</span></p>
               <div class="ligne-actions">
                 <button mat-button matStepperPrevious [disabled]="envoi()">Retour</button>
                 <button mat-flat-button (click)="commander()" [disabled]="envoi()">
@@ -173,6 +177,8 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
   `,
 })
 export class CheckoutPage {
+  protected readonly solde = signal(0);
+  private readonly chargementSolde = inject(AideService).solde().subscribe((s) => this.solde.set(s.solde));
   protected readonly panier = inject(PanierService);
   private readonly auth = inject(AuthService);
   private readonly commandeService = inject(CommandeService);

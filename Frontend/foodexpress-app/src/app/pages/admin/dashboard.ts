@@ -1,3 +1,4 @@
+import { AideService } from '../../services/aide.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -53,9 +54,17 @@ function ouVide<T>(obs: Observable<T[]>): Observable<T[] | null> {
             <mat-icon>receipt_long</mat-icon>
             <div><span>Commandes</span><strong>{{ commandes()?.length ?? '—' }}</strong></div>
           </a>
+          <a class="carte stat vert" routerLink="/admin/revenus">
+            <mat-icon>payments</mat-icon>
+            <div><span>Rentrées totales</span><strong>{{ chiffreAffaires() | prix }}</strong></div>
+          </a>
+          <a class="carte stat vert" routerLink="/admin/compensations">
+            <mat-icon>redeem</mat-icon>
+            <div><span>Compensations sortantes</span><strong>{{ totalCompensations() | prix }}</strong></div>
+          </a>
           <a class="carte stat vert" routerLink="/admin/gains">
             <mat-icon>savings</mat-icon>
-            <div><span>EXPRESS FOOD GAINS</span><strong>{{ chiffreAffaires() * 0.25 | prix }}</strong></div>
+            <div><span>EXPRESS FOOD GAINS</span><strong>{{ chiffreAffaires() * 0.25 - totalCompensations() | prix }}</strong></div>
           </a>
           <div class="carte stat bleu">
             <mat-icon>trending_up</mat-icon>
@@ -153,6 +162,10 @@ function ouVide<T>(obs: Observable<T[]>): Observable<T[] | null> {
   `,
 })
 export class DashboardPage {
+  protected readonly totalCompensations = signal(0);
+  private readonly chargementCompensations = inject(AideService)
+    .compensations()
+    .subscribe((l) => this.totalCompensations.set(l.reduce((t, c) => t + c.montant, 0)));
   private readonly commandeService = inject(CommandeService);
   private readonly userService = inject(UserService);
   private readonly restaurantService = inject(RestaurantService);

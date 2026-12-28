@@ -1,3 +1,4 @@
+import { MotifDialog } from '../../shared/components/motif-dialog';
 import { MatDialog } from '@angular/material/dialog';
 import { UserService } from '../../services/user.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog';
@@ -60,6 +61,9 @@ interface LigneCommande extends CommandeResponse {
       }
 
       <ng-template #actions let-c>
+        @if (c.statut !== 'LIVREE' && c.statut !== 'ANNULEE') {
+          <button mat-icon-button (click)="annuler(c)" matTooltip="Annuler la commande"><mat-icon>cancel</mat-icon></button>
+        }
         <button mat-icon-button (click)="voirClient(c)" matTooltip="Client"><mat-icon>person</mat-icon></button>
         <a mat-icon-button [routerLink]="['/commandes', c.id]" matTooltip="Détail"><mat-icon>visibility</mat-icon></a>
         @if (transitionsDe(c.statut).length) {
@@ -83,6 +87,16 @@ export class ReceivedOrdersPage {
   private readonly auth = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
+
+  protected annuler(c: CommandeResponse): void {
+    this.dialog
+      .open(MotifDialog, { data: { titre: `Annuler la commande n° ${c.id}`, confirmer: 'Annuler la commande' } })
+      .afterClosed()
+      .subscribe((motif?: string) => {
+        if (!motif) return;
+        this.commandeService.annuler(c.id, motif).subscribe(() => location.reload());
+      });
+  }
 
   protected voirClient(c: CommandeResponse): void {
     this.userService.nomClient(c.clientId).subscribe((client) =>
@@ -151,7 +165,9 @@ export class ReceivedOrdersPage {
         }
         forkJoin({
           commandes: forkJoin(restaurants.map((r) => this.commandeService.lister({ restaurantId: r.id }))),
-          livraisons: this.livraisonService.lister().pipe(catchError(() => of([] as LivraisonResponse[]))),
+          livraisons: this.auth.estAdmin()
+            ? this.livraisonService.lister().pipe(catchError(() => of([] as LivraisonResponse[])))
+            : of([] as LivraisonResponse[]),
         }).subscribe({
           next: ({ commandes, livraisons }) => {
             this.commandes.set(commandes.flat());

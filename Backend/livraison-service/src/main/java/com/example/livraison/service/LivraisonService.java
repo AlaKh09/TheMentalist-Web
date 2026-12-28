@@ -31,6 +31,8 @@ public class LivraisonService {
     private final CommandeClient commandeClient;
     private final UserClient userClient;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.livraison.client.InterneClients internes;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.livraison.client.PortefeuilleClient portefeuilleClient;
 
     public LivraisonService(
@@ -98,6 +100,10 @@ public class LivraisonService {
 
         Livreur livreur = (livreurId == null
                 ? livreurRepository.findFirstByDisponibleTrueOrderByIdAsc()
+                        .filter(l -> nonBloque(l.getId(), authorization))
+                        .or(() -> livreurRepository.findAll().stream()
+                                .filter(l -> l.isDisponible() && nonBloque(l.getId(), authorization))
+                                .min(java.util.Comparator.comparing(Livreur::getId)))
                 : livreurRepository.findById(livreurId).filter(Livreur::isDisponible))
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -185,7 +191,7 @@ public class LivraisonService {
 
         Double especes = "ESPECES".equals(commande.get("modePaiement"))
                 && commande.get("montantTotal") instanceof Number montant ? montant.doubleValue() : null;
-        publishNotification("livraison.terminee", saved, gain, especes);
+        publishNotification("livraison.terminee", saved, gain, especesAEncaisser(saved.getCommandeId(), especes));
 
         return saved;
     }
@@ -323,6 +329,62 @@ public class LivraisonService {
         } catch (FeignException exception) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service portefeuille indisponible");
         }
+    }
+
+    private boolean nonBloque(Long livreurId, String authorization) {
+        try {
+            verifierNonBloque(livreurId, authorization);
+            return true;
+        } catch (ResponseStatusException exception) {
+            return false;
+        }
+    }
+
+    /** Livreur disponible, non bloqué, avec le moins d'espèces. Sans effet si déjà assignée ou personne. */
+    @Transactional
+    public void assignerAutomatiquement(Long commandeId, String cle) {
+        if (portefeuilleClient == null || livraisonRepository.existsByCommandeId(commandeId)) return;
+        java.util.Map<Long, java.util.Map<String, Object>> caisses = new java.util.HashMap<>();
+        portefeuilleClient.caisses(cle).forEach(c -> caisses.put(((Number) c.get("livreurId")).longValue(), c));
+        java.util.function.ToDoubleFunction<Livreur> especes = l -> caisses.containsKey(l.getId())
+                ? ((Number) caisses.get(l.getId()).get("especes")).doubleValue() : 0.0;
+        livreurRepository.findAll().stream()
+                .filter(Livreur::isDisponible)
+                .filter(l -> !caisses.containsKey(l.getId()) || !Boolean.TRUE.equals(caisses.get(l.getId()).get("bloque")))
+                .min(java.util.Comparator.comparingDouble(especes).thenComparing(Livreur::getId))
+                .ifPresent(livreur -> {
+                    Livraison livraison = new Livraison();
+                    livraison.setCommandeId(commandeId);
+                    livraison.setLivreur(livreur);
+                    livraison.setStatut(StatutLivraison.ASSIGNEE);
+                    livraison.setDateAffectation(LocalDateTime.now());
+                    livreur.setDisponible(false);
+                    livreurRepository.save(livreur);
+                    publishNotification("livraison.assignee", livraisonRepository.save(livraison));
+                });
+    }
+
+    @Transactional
+    public void abandonnerPourCommande(Long commandeId) {
+        livraisonRepository.findAll().stream()
+                .filter(l -> l.getCommandeId().equals(commandeId)
+                        && (l.getStatut() == StatutLivraison.ASSIGNEE || l.getStatut() == StatutLivraison.EN_COURS))
+                .forEach(this::abandonner);
+    }
+
+    @Transactional
+    public Long utilisateurLivreur(Long commandeId) {
+        return livraisonRepository.findAll().stream()
+                .filter(l -> l.getCommandeId().equals(commandeId) && l.getStatut() != StatutLivraison.ANNULEE)
+                .map(l -> l.getLivreur().getClientid())
+                .findFirst().orElse(null);
+    }
+
+    /** Montant réellement encaissé : total moins la compensation utilisée par le client. */
+    private Double especesAEncaisser(Long commandeId, Double total) {
+        if (total == null || internes == null) return total;
+        Object reduction = internes.commande(commandeId).get("reduction");
+        return reduction instanceof Number r ? Math.max(0, total - r.doubleValue()) : total;
     }
 
     // PUBLISH NOTIFICATION

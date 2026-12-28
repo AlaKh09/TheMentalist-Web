@@ -1,3 +1,4 @@
+import { ImageFx } from '../../shared/image';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,7 +18,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 
 @Component({
   selector: 'fx-restaurant-detail',
-  imports: [RouterLink, MatButtonModule, MatIconModule, Loading, EmptyState, StatusBadge, PrixPipe],
+  imports: [ImageFx, RouterLink, MatButtonModule, MatIconModule, Loading, EmptyState, StatusBadge, PrixPipe],
   template: `
     <div class="page">
       @if (chargement()) {
@@ -61,6 +62,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
             @for (p of produits(); track p.id) {
               <article class="produit carte" [class.indispo]="!p.disponibilite">
                 <div class="haut">
+                  <fx-image [url]="'/produits/' + p.id + '/image'" />
                   <h3>{{ p.nom }}</h3>
                   <span class="prix">{{ p.prix | prix }}</span>
                 </div>

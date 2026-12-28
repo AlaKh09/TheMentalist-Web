@@ -54,7 +54,9 @@ import { RestaurantFormDialog } from './restaurant-form-dialog';
                 <p class="texte-gris petit">Créé le {{ r.dateCreation | date: 'dd/MM/yyyy' }} · {{ r.produits?.length ?? 0 }} produit(s)</p>
               }
               <div class="ligne-actions">
-                @if (r.statut !== 'EN_ATTENTE_VALIDATION') {
+                @if (refuses().includes(r.id)) {
+                  <strong style="color: var(--fx-rouge)">Refusé : bloqué jusqu’à l’accord de l’admin</strong>
+                } @else if (r.statut !== 'EN_ATTENTE_VALIDATION') {
                   <button mat-flat-button (click)="basculer(r)">
                     <mat-icon>{{ r.statut === 'OUVERT' ? 'lock' : 'storefront' }}</mat-icon>{{ r.statut === 'OUVERT' ? 'Fermer' : 'Ouvrir' }}
                   </button>
@@ -134,7 +136,10 @@ export class MyRestaurantsPage {
     });
   }
 
+  protected readonly refuses = signal<number[]>([]);
+
   private charger(): void {
+    this.restaurantService.refuses().subscribe((ids) => this.refuses.set(ids));
     // /restaurants/mes-restaurants est réservé au RESTAURATEUR : l'admin voit tout
     const appel = this.auth.estAdmin() ? this.restaurantService.lister() : this.restaurantService.mesRestaurants();
     appel.subscribe({

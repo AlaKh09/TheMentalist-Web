@@ -311,6 +311,10 @@ services:
       SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: "FoodExpress@2026"
       FOODEXPRESS_VERIFIER_PRODUITS: "true"
+      FOODEXPRESS_LIVRAISON_URL: http://livraison-service:8085
+      FOODEXPRESS_USER_URL: http://user-service:8081
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   paiement-service:
     build: ./Backend/paiement-service
     container_name: paiement-service

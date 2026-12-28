@@ -1,3 +1,5 @@
+import { HttpClient } from '@angular/common/http';
+import { ImageFx } from '../../shared/image';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,7 +20,7 @@ import { ProductFormDialog } from './product-form-dialog';
 
 @Component({
   selector: 'fx-my-products',
-  imports: [MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTableModule, Loading, EmptyState, StatusBadge, PrixPipe],
+  imports: [ImageFx, MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTableModule, Loading, EmptyState, StatusBadge, PrixPipe],
   template: `
     <div class="page">
       <div class="page-titre">
@@ -57,6 +59,7 @@ import { ProductFormDialog } from './product-form-dialog';
               <ng-container matColumnDef="nom">
                 <th mat-header-cell *matHeaderCellDef>Produit</th>
                 <td mat-cell *matCellDef="let p">
+                  <fx-image [url]="'/produits/' + p.id + '/image'" [modifiable]="true" [taille]="56" />
                   <strong>{{ p.nom }}</strong><br /><small class="texte-gris">{{ p.description || '—' }}</small>
                 </td>
               </ng-container>
@@ -112,6 +115,7 @@ export class MyProductsPage {
 
   protected readonly auth = inject(AuthService);
   private readonly restaurantService = inject(RestaurantService);
+  private readonly http = inject(HttpClient);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
 
@@ -148,10 +152,14 @@ export class MyProductsPage {
     this.dialog
       .open(ProductFormDialog, { data: { restaurantId, produit: produit ?? null } })
       .afterClosed()
-      .subscribe((req?: ProduitRequest) => {
+      .subscribe((req?: ProduitRequest & { image?: string }) => {
         if (!req) return;
-        const appel = produit ? this.restaurantService.modifierProduit(produit.id, req) : this.restaurantService.creerProduit(req);
-        appel.subscribe(() => {
+        const { image, ...donnees } = req;
+        const appel = produit ? this.restaurantService.modifierProduit(produit.id, donnees) : this.restaurantService.creerProduit(donnees);
+        appel.subscribe((enregistre) => {
+          if (!produit && image) {
+            this.http.put(`/produits/${enregistre.id}/image`, { image }).subscribe(() => this.chargerProduits());
+          }
           this.notification.succes(produit ? 'Produit modifié' : 'Produit ajouté');
           this.chargerProduits();
         });

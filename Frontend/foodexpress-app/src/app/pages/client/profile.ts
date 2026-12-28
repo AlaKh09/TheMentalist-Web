@@ -1,3 +1,4 @@
+import { ImageFx } from '../../shared/image';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,7 +18,7 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
 /** Mon profil (/api/User/me) et mes adresses (/api/Adresse) */
 @Component({
   selector: 'fx-profile',
-  imports: [
+  imports: [ImageFx, 
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -40,7 +41,11 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
         <div class="disposition">
           <section class="carte">
             <div class="identite">
-              <div class="avatar">{{ initiales(p) }}</div>
+              @if (p.role === 'LIVREUR') {
+                <fx-image url="/api/livreurs/me/photo" [modifiable]="true" [taille]="88" />
+              } @else {
+                <div class="avatar">{{ initiales(p) }}</div>
+              }
               <div>
                 <h2>{{ p.prenom }} {{ p.nom }}</h2>
                 <p class="texte-gris">{{ p.email }}</p>
@@ -70,7 +75,6 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
                   <mat-error>8 chiffres commençant par 2, 5 ou 9</mat-error>
                 </mat-form-field>
               </div>
-              <p class="texte-gris petit">L'email est géré par Keycloak et ne peut pas être modifié ici.</p>
               <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || envoi()">
                 <mat-icon>save</mat-icon>Enregistrer
               </button>
@@ -119,7 +123,7 @@ import { LibellePipe } from '../../shared/pipes/libelle.pipe';
                 <input matInput formControlName="lienMaps" />
               </mat-form-field>
               <button mat-stroked-button type="submit" [disabled]="adresseForm.invalid || envoi()">
-                <mat-icon>add</mat-icon>Ajouter
+                <mat-icon>check</mat-icon>Confirmer l’ajout
               </button>
             </form>
           </section>
@@ -181,7 +185,7 @@ export class ProfilePage {
   protected readonly form = this.fb.group({
     prenom: ['', Validators.required],
     nom: ['', Validators.required],
-    telephone: ['', Validators.pattern(/^[259]\d{7}$/)],
+    telephone: ['', [Validators.required, Validators.pattern(/^[259]\d{7}$/)]],
   });
 
   protected readonly adresseForm = this.fb.group({

@@ -81,7 +81,7 @@ export class UserFormDialog {
     prenom: [this.data.prenom ?? ''],
     nom: [this.data.nom ?? ''],
     email: [this.data.email ?? '', Validators.email],
-    telephone: [this.data.telephone ?? '', Validators.pattern(/^[259]\d{7}$/)],
+    telephone: [this.data.telephone ?? '', [Validators.required, Validators.pattern(/^[259]\d{7}$/)]],
     role: [this.data.role ?? ('CLIENT' as Role), Validators.required],
     statut: [this.data.statut ?? ('ACTIF' as StatutUtilisateur), Validators.required],
   });

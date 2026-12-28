@@ -1,3 +1,6 @@
+import { AideService } from '../../services/aide.service';
+import { HttpClient } from '@angular/common/http';
+import { silencieux } from '../../core/interceptors/http-context';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -66,7 +69,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 export class OrderDetailPage {
   readonly id = input.required<string>();
 
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly commandeService = inject(CommandeService);
   private readonly restaurantService = inject(RestaurantService);
   private readonly paiementService = inject(PaiementService);
@@ -93,7 +96,7 @@ export class OrderDetailPage {
   protected readonly estClientOuAdmin = computed(() => this.auth.aUnRole('CLIENT', 'ADMIN'));
   protected readonly lignesModifiables = computed(() => this.estClientOuAdmin() && this.commande()?.statut === 'CREEE');
   protected readonly peutAnnuler = computed(
-    () => this.auth.estAdmin() && ['CREEE', 'CONFIRMEE'].includes(this.commande()?.statut ?? ''),
+    () => this.auth.aUnRole('ADMIN', 'RESTAURATEUR', 'LIVREUR') && !['LIVREE', 'ANNULEE'].includes(this.commande()?.statut ?? ''),
   );
   protected readonly transitions = computed(() => {
     const c = this.commande();
@@ -224,8 +227,8 @@ export class OrderDetailPage {
     );
   }
 
-  protected creerLivraison(): void {
-    void this.executer(() => this.livraisonService.creerPourCommande(this.commande()!.id), 'Livraison créée et assignée');
+  protected creerLivraison(livreurId?: number): void {
+    void this.executer(() => this.livraisonService.creerPourCommande(this.commande()!.id, livreurId), 'Livraison créée et assignée');
   }
 
   protected demarrerLivraison(): void {
@@ -258,7 +261,24 @@ export class OrderDetailPage {
       .subscribe((p) => this.produits.set(p));
   }
 
+  protected readonly disponibles = signal<{ id: number; typeVehicule: string | null }[]>([]);
+
+  private readonly http = inject(HttpClient);
+  protected readonly suivi = signal<{ nom: string; telephone: string | null; vehicule: string; photo: string } | null>(null);
+
+  private readonly aide = inject(AideService);
+  protected readonly reduction = signal(0);
+
   private chargerAnnexes(c: CommandeResponse): void {
+    this.aide.reduction(c.id).subscribe((r) => this.reduction.set(r.montant));
+    if (this.auth.aUnRole('CLIENT', 'ADMIN')) {
+      this.http
+        .get<{ nom: string; telephone: string | null; vehicule: string; photo: string } | null>(`/api/livraisons/suivi/${c.id}`, silencieux())
+        .subscribe({ next: (s) => this.suivi.set(s), error: () => this.suivi.set(null) });
+    }
+    if (this.auth.estAdmin()) {
+      this.livraisonService.livreurs().subscribe((l) => this.disponibles.set(l.filter((v) => v.disponible)));
+    }
     if (this.voitPaiement()) {
       this.paiementService
         .parCommande(c.id)
@@ -274,6 +294,7 @@ export class OrderDetailPage {
       this.annulation.set(null);
     }
     // Pas d'endpoint « livraison par commande » : on filtre la liste
+    if (!this.auth.aUnRole('ADMIN', 'LIVREUR')) return;
     this.livraisonService
       .lister()
       .pipe(catchError(() => of([] as LivraisonResponse[])))

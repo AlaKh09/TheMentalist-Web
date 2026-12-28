@@ -82,8 +82,8 @@ export class LivreurFormDialog {
   protected readonly form = inject(FormBuilder).group({
     clientid: [this.l?.clientid ?? null, Validators.required],
     typeVehicule: [this.l?.typeVehicule ?? 'MOTO', Validators.required],
-    latitude: [this.l?.latitude ?? 36.8065],
-    longitude: [this.l?.longitude ?? 10.1815],
+    latitude: [this.l?.latitude ?? 0],
+    longitude: [this.l?.longitude ?? 0],
     disponible: [this.l?.disponible ?? true],
   });
 

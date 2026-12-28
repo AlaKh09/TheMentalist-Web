@@ -115,11 +115,17 @@ public class RestaurantService {
         return response;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private tn.esprit.restaurantmicroservice.repository.RestaurantRefusRepository refus;
+
     public RestaurantResponse changerOuverture(Long id, boolean ouvert, Jwt jwt) {
         Restaurant restaurant = getRestaurant(id);
         verifierProprietaireOuAdmin(restaurant, utilisateurClient.getUtilisateurConnecte(jwt));
         if (restaurant.getStatut() == StatutRestaurant.EN_ATTENTE_VALIDATION) {
             throw new tn.esprit.restaurantmicroservice.exception.ConflictException("Restaurant pas encore validé");
+        }
+        if (refus.existsById(id)) {
+            throw new tn.esprit.restaurantmicroservice.exception.ConflictException("Restaurant refusé par l'administrateur");
         }
         restaurant.setStatut(ouvert ? StatutRestaurant.OUVERT : StatutRestaurant.FERME);
         return RestaurantMapper.toResponse(restaurantRepository.save(restaurant));
@@ -144,6 +150,12 @@ public class RestaurantService {
         restaurant.setDescription(request.description());
 
         if (admin && request.statut() != null) {
+            if (request.statut() == StatutRestaurant.FERME
+                    && restaurant.getStatut() == StatutRestaurant.EN_ATTENTE_VALIDATION) {
+                refus.save(new tn.esprit.restaurantmicroservice.entity.RestaurantRefus(id));
+            } else if (request.statut() == StatutRestaurant.OUVERT && refus.existsById(id)) {
+                refus.deleteById(id);
+            }
             restaurant.setStatut(request.statut());
         }
 

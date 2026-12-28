@@ -31,8 +31,8 @@ public class LivraisonClient {
         livreur.put("clientid", iduser);
         livreur.put("typeVehicule", "MOTO");
         livreur.put("disponible", true);
-        livreur.put("latitude", 36.8065);
-        livreur.put("longitude", 10.1815);
+        livreur.put("latitude", 0.0);
+        livreur.put("longitude", 0.0);
 
         ServiceInstance instance = loadBalancer.choose(SERVICE);
 

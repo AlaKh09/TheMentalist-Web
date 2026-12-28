@@ -1,3 +1,4 @@
+import { reduire } from '../../shared/image';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -46,6 +47,9 @@ export interface ProduitDialogData {
         @if (stockVide()) {
           <p class="rupture" role="status"><mat-icon>inventory_2</mat-icon>Stock à 0 : le produit sera en rupture de stock</p>
         }
+        @if (!data.produit) {
+          <label>Image (facultative) : <input type="file" accept="image/png,image/jpeg" (change)="choisirImage($event)" /></label>
+        }
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -61,6 +65,13 @@ export interface ProduitDialogData {
 export class ProductFormDialog {
   protected readonly data = inject<ProduitDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<ProductFormDialog, ProduitRequest>);
+
+  private image = '';
+
+  protected async choisirImage(e: Event): Promise<void> {
+    const fichier = (e.target as HTMLInputElement).files?.[0];
+    this.image = fichier ? await reduire(fichier) : '';
+  }
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nom: [this.data.produit?.nom ?? '', [Validators.required, Validators.maxLength(100)]],
@@ -98,6 +109,6 @@ export class ProductFormDialog {
       return;
     }
     const v = this.form.getRawValue();
-    this.ref.close({ ...v, description: v.description || null, restaurantId: this.data.restaurantId });
+    this.ref.close({ ...v, description: v.description || null, restaurantId: this.data.restaurantId, ...(this.image ? { image: this.image } : {}) });
   }
 }

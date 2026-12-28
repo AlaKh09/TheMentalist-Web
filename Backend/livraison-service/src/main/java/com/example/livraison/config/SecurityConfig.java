@@ -64,6 +64,9 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/interne/**").permitAll()
+                        .requestMatchers("/api/livraisons/suivi/*").authenticated()
+                        .requestMatchers("/api/livreurs/me/photo").hasRole("LIVREUR")
 
                         // Endpoints publics
                         .requestMatchers(

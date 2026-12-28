@@ -40,6 +40,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
                 <span class="prix">{{ c.montantTotal | prix }}</span>
                 <button mat-stroked-button [matMenuTriggerFor]="choix" [disabled]="action()"><mat-icon>add_road</mat-icon>Assigner à…</button>
                 <mat-menu #choix="matMenu">
+                  <button mat-menu-item (click)="creer(c)"><mat-icon>bolt</mat-icon>Automatique</button>
                   @for (v of disponibles(); track v.id) {
                     <button mat-menu-item (click)="creer(c, v.id)">Livreur n° {{ v.id }} ({{ v.typeVehicule }})</button>
                   } @empty {
@@ -125,7 +126,7 @@ export class AdminDeliveriesPage {
     this.charger();
   }
 
-  protected creer(c: CommandeResponse, livreurId: number): void {
+  protected creer(c: CommandeResponse, livreurId?: number): void {
     this.executer(this.livraisonService.creerPourCommande(c.id, livreurId), `Livraison créée pour la commande n° ${c.id}`);
   }
 

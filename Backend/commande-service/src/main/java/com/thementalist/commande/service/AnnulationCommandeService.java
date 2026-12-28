@@ -28,6 +28,10 @@ public class AnnulationCommandeService {
     private final AccesCommandeService accesCommandeService;
     @org.springframework.beans.factory.annotation.Autowired
     private ProduitVerifier produitVerifier;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.thementalist.commande.client.LivraisonInterneClient livraisons;
+    @org.springframework.beans.factory.annotation.Value("${foodexpress.cle-interne:fx-interne-dev}")
+    private String cle;
 
     public AnnulationCommandeService(
             CommandeService commandeService,
@@ -41,6 +45,21 @@ public class AnnulationCommandeService {
         this.annulationRepository = annulationRepository;
         this.eventPublisher = eventPublisher;
         this.accesCommandeService = accesCommandeService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UtilisateurCourant utilisateurCourant;
+
+    /** Un livreur ne peut annuler que la commande qui lui est assignée. */
+    private void verifierLivreurAssigne(Long commandeId) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return; // annulation déclenchée par un événement interne
+        var roles = auth.getAuthorities().stream().map(a -> a.getAuthority()).toList();
+        if (!roles.contains("ROLE_LIVREUR") || roles.contains("ROLE_ADMIN") || roles.contains("ROLE_RESTAURATEUR")) return;
+        Object livreur = livraisons.livreur(commandeId, cle).get("userId");
+        if (!(livreur instanceof Number n) || n.longValue() != utilisateurCourant.idClientConnecte()) {
+            throw new com.thementalist.commande.exception.AccesInterditException("Cette commande ne vous est pas assignée");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -74,17 +93,30 @@ public class AnnulationCommandeService {
     }
 
     /** Appelé en REST et par PaiementListener (sans utilisateur connecté : aucun contrôle). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PortefeuilleClientService portefeuilleClient;
+
     public CommandeResponse annuler(Long commandeId, String motif) {
         Commande commande = commandeService.trouverEntiteAutorisee(commandeId);
-        if (commande.getStatut() != StatutCommande.CREEE
-                && commande.getStatut() != StatutCommande.CONFIRMEE) {
+        if (commande.getStatut() == StatutCommande.LIVREE
+                || commande.getStatut() == StatutCommande.ANNULEE) {
             throw new TransitionInvalideException(
-                    "Une commande ne peut être annulée que si elle est créée ou confirmée"
+                    "Une commande livrée ou déjà annulée ne peut pas être annulée"
             );
         }
+        verifierLivreurAssigne(commandeId);
         annulationRepository.save(new AnnulationCommande(commande, motif));
+        if (livraisons != null) {
+            // libère le livreur ; si le service est indisponible, la livraison sera abandonnée plus tard
+            try {
+                livraisons.abandonner(commandeId, cle);
+            } catch (Exception e) {
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn("Livreur non libéré : {}", e.getMessage());
+            }
+        }
         commande.setStatut(StatutCommande.ANNULEE);
         produitVerifier.libererStock(commande.getLignes());
+        if (portefeuilleClient != null) portefeuilleClient.rendre(commandeId);
         Commande enregistree = commandeRepository.save(commande);
         eventPublisher.ifAvailable(publisher -> publisher.publierAnnulee(enregistree, motif));
         return CommandeResponse.from(enregistree);

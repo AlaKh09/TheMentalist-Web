@@ -34,7 +34,7 @@ import { Loading } from '../../shared/components/loading';
       }
       <ng-template #actions let-c>
         <a mat-icon-button [routerLink]="['/commandes', c.id]" matTooltip="Détail et actions"><mat-icon>visibility</mat-icon></a>
-        @if (c.statut === 'CREEE' || c.statut === 'CONFIRMEE') {
+        @if (c.statut !== 'LIVREE' && c.statut !== 'ANNULEE') {
           <button mat-icon-button (click)="annuler(c)" matTooltip="Annuler"><mat-icon>cancel</mat-icon></button>
         }
       </ng-template>

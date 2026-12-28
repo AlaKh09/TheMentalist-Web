@@ -198,10 +198,15 @@ public class DemandeCompteService {
         User u = demandeEnAttente(id);
 
         // Seul un nouvel inscrit (sans aucun role) est bloque
-        if (u.getKeycloakId() == null || keycloak.getRolesMetier(u.getKeycloakId()).isEmpty()) {
-            u.setStatut(Statut.BLOQUE);
+        role demande = u.getRoleDemande() != null ? u.getRoleDemande() : role.CLIENT;
+        if (u.getKeycloakId() != null) {
+            keycloak.modifierRoleRealm(u.getKeycloakId(), demande.name());
         }
-        u.setStatutDemande(StatutDemande.REFUSEE);
+        // le compte garde le rôle demandé mais reste bloqué jusqu'à activation par l'admin
+        u.setRole(demande);
+        u.setStatut(Statut.BLOQUE);
+        u.setStatutDemande(null);
+        u.setRoleDemande(null);
 
         return ur.save(u);
     }

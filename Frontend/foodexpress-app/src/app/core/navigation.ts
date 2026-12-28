@@ -53,6 +53,9 @@ export const GROUPES_ADMIN: Groupe[] = [
     icone: 'receipt_long',
     liens: [
       { chemin: '/admin/commandes', libelle: 'Commandes', icone: 'receipt_long' },
+      { chemin: '/admin/chats', libelle: 'Chats', icone: 'chat' },
+      { chemin: '/admin/compensations', libelle: 'Compensations', icone: 'redeem' },
+      { chemin: '/admin/revenus', libelle: 'Rentrées totales', icone: 'payments' },
       { chemin: '/admin/gains', libelle: 'EXPRESS FOOD GAINS', icone: 'savings' },
       { chemin: '/admin/annulations', libelle: 'Annulations', icone: 'cancel' },
       { chemin: '/admin/paiements', libelle: 'Paiements', icone: 'payments' },

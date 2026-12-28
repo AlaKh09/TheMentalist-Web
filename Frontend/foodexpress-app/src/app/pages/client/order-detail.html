@@ -65,6 +65,10 @@
           </tbody>
         </table>
         <div class="total"><span>Total</span><span class="prix">{{ c.montantTotal | prix }}</span></div>
+        @if (reduction() > 0) {
+          <div class="total"><span>Compensation</span><span>-{{ reduction() | prix }}</span></div>
+          <div class="total"><span>À payer en espèces</span><span class="prix">{{ c.montantTotal - reduction() | prix }}</span></div>
+        }
 
         @if (lignesModifiables()) {
           <mat-divider />
@@ -95,12 +99,23 @@
           @if (c.dateLivraison) {
             <p><mat-icon class="ic">event_available</mat-icon>Livrée le {{ c.dateLivraison | date: 'dd/MM/yyyy HH:mm' }}</p>
           }
+          @if (suivi(); as s) {
+            <div>
+              <h3>Livreur</h3>
+              @if (s.photo) {
+                <img [src]="s.photo" alt="Photo du livreur" style="width: 72px; height: 72px; object-fit: cover; border-radius: 50%" />
+              }
+              <p><strong>{{ s.nom }}</strong></p>
+              <p><mat-icon class="ic">call</mat-icon>{{ s.telephone || 'Numéro non renseigné' }}</p>
+              <p><mat-icon class="ic">two_wheeler</mat-icon>{{ s.vehicule | libelle }}</p>
+            </div>
+          }
           @if (livraison(); as liv) {
             <p><mat-icon class="ic">delivery_dining</mat-icon>Livraison n° {{ liv.id }} : <fx-statut [statut]="liv.statut" /></p>
             @if (liv.livreur) {
               <p class="texte-gris petit">Livreur n° {{ liv.livreur.id }} ({{ liv.livreur.typeVehicule | libelle }})</p>
             }
-            @if (estAdmin()) {
+            @if (auth.aUnRole('ADMIN', 'LIVREUR')) {
               <div class="ligne-actions">
                 @if (liv.statut === 'ASSIGNEE') {
                   <button mat-stroked-button (click)="demarrerLivraison()" [disabled]="action()"><mat-icon>play_arrow</mat-icon>Démarrer</button>
@@ -115,8 +130,18 @@
           }
           @if (peutCreerLivraison()) {
             <button mat-stroked-button (click)="creerLivraison()" [disabled]="action()">
-              <mat-icon>local_shipping</mat-icon>Créer et assigner la livraison
+              <mat-icon>bolt</mat-icon>Assignation automatique
             </button>
+            <button mat-stroked-button [matMenuTriggerFor]="choix" [disabled]="action()">
+              <mat-icon>person_search</mat-icon>Choisir un livreur
+            </button>
+            <mat-menu #choix="matMenu">
+              @for (v of disponibles(); track v.id) {
+                <button mat-menu-item (click)="creerLivraison(v.id)">Livreur n° {{ v.id }} ({{ v.typeVehicule | libelle }})</button>
+              } @empty {
+                <span mat-menu-item>Aucun livreur disponible</span>
+              }
+            </mat-menu>
           }
         </section>
 

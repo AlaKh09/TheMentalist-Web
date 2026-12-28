@@ -99,6 +99,7 @@ public class CommandeService {
                     }
                 });
         Commande enregistree = commandeRepository.save(commande);
+        if (portefeuilleClient != null) portefeuilleClient.appliquer(enregistree);
 
         // Envoyés après le commit de la transaction
         eventPublisher.ifAvailable(publisher -> {
@@ -157,6 +158,9 @@ public class CommandeService {
         }
         return CommandeResponse.from(enregistree);
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PortefeuilleClientService portefeuilleClient;
 
     public void supprimer(Long id) {
         Commande commande = trouverEntite(id);

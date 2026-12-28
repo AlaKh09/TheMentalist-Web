@@ -38,6 +38,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
 
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/interne/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/commandes/reductions/*").authenticated()
+                        .requestMatchers("/api/commandes/aide/**").hasAnyRole(CLIENT, ADMIN)
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/info",
@@ -57,7 +60,7 @@ public class SecurityConfig {
                                 .hasAnyRole(CLIENT, ADMIN)
                         // Annulation
                         .requestMatchers(HttpMethod.POST, "/api/commandes/*/annulation")
-                                .hasRole(ADMIN)
+                                .hasAnyRole(ADMIN, "RESTAURATEUR", "LIVREUR")
                         .requestMatchers(HttpMethod.PUT, "/api/commandes/*/annulation")
                                 .hasAnyRole(CLIENT, ADMIN)
                         // Changement de statut

@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/interne/**").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/v3/api-docs",

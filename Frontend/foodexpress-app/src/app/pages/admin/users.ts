@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Component, inject, signal, computed } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,7 +33,16 @@ import { UserFormDialog } from './user-form-dialog';
             <fx-chargement />
           } @else {
             <div class="carte">
-              <fx-table [colonnes]="colonnes" [donnees]="utilisateurs()" [statuts]="['ACTIF', 'BLOQUE']" [actions]="actions" messageVide="Aucun utilisateur" />
+              <label>Rôle :
+                <select style="margin: 0 0 0.75rem 0.5rem; padding: 0.4rem" (change)="filtreRole.set($any($event.target).value)">
+                  <option value="">Tous</option>
+                  <option value="CLIENT">Client</option>
+                  <option value="RESTAURATEUR">Restaurateur</option>
+                  <option value="LIVREUR">Livreur</option>
+                  <option value="ADMIN">Administrateur</option>
+                </select>
+              </label>
+              <fx-table [colonnes]="colonnes" [donnees]="utilisateursFiltres()" [statuts]="['ACTIF', 'BLOQUE']" [actions]="actions" messageVide="Aucun utilisateur" />
             </div>
           }
         </mat-tab>
@@ -92,7 +102,6 @@ export class UsersPage {
   private readonly libelle = new LibellePipe();
 
   protected readonly colonnes: Colonne[] = [
-    { cle: 'iduser', libelle: 'N°' },
     { cle: 'prenom', libelle: 'Prénom' },
     { cle: 'nom', libelle: 'Nom' },
     { cle: 'email', libelle: 'Email' },
@@ -108,7 +117,11 @@ export class UsersPage {
     { cle: 'dateDemande', libelle: 'Date', type: 'date' },
   ];
   protected readonly demandes = inject(DemandesCompteService);
-  protected readonly onglet = signal(0);
+  protected readonly onglet = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('onglet') === 'demandes' ? 1 : 0);
+  protected readonly filtreRole = signal('');
+  protected readonly utilisateursFiltres = computed(() =>
+    this.utilisateurs().filter((u) => !this.filtreRole() || u.role === this.filtreRole()),
+  );
   protected readonly chargement = signal(true);
   protected readonly utilisateurs = signal<UserResponse[]>([]);
 
@@ -182,7 +195,7 @@ export class UsersPage {
   protected supprimer(u: UserResponse): void {
     this.confirmer(
       "Supprimer l'utilisateur",
-      `Supprimer définitivement ${u.prenom ?? ''} ${u.nom ?? ''} (n° ${u.iduser}) et ses adresses ?`,
+      `Supprimer définitivement ${u.prenom ?? ''} ${u.nom ?? ''} et ses adresses ?`,
       'Supprimer',
       () =>
         this.userService.supprimer(u.iduser).subscribe(() => {

@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 @FeignClient(name = "portefeuille-service", url = "${foodexpress.portefeuille.url:http://localhost:8086}")
 public interface PortefeuilleClient {
+    @GetMapping("/interne/caisses")
+    java.util.List<java.util.Map<String, Object>> caisses(@RequestHeader("X-Cle-Interne") String cle);
+
     @GetMapping("/api/portefeuilles/{livreurId}")
     java.util.Map<String, Object> getPortefeuille(
             @PathVariable("livreurId") Long livreurId,

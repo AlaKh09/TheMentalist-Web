@@ -28,6 +28,13 @@ export const routes: Routes = [
     title: 'Commande · FoodExpress',
   },
   {
+    path: 'client/aide',
+    canActivate: [roleGuard],
+    data: roles('CLIENT'),
+    loadComponent: () => import('./pages/client/aide').then((m) => m.AidePage),
+    title: 'Aide · FoodExpress',
+  },
+  {
     path: 'client/profil',
     canActivate: [roleGuard],
     data: roles('CLIENT', 'RESTAURATEUR', 'LIVREUR'),
@@ -160,6 +167,21 @@ export const routes: Routes = [
         path: 'livreurs',
         loadComponent: () => import('./pages/admin/admin-couriers').then((m) => m.AdminCouriersPage),
         title: 'Livreurs · FoodExpress',
+      },
+      {
+        path: 'chats',
+        loadComponent: () => import('./pages/admin/chats').then((m) => m.ChatsPage),
+        title: 'Chats · FoodExpress',
+      },
+      {
+        path: 'compensations',
+        loadComponent: () => import('./pages/admin/compensations').then((m) => m.CompensationsPage),
+        title: 'Compensations · FoodExpress',
+      },
+      {
+        path: 'revenus',
+        loadComponent: () => import('./pages/admin/revenus').then((m) => m.RevenusPage),
+        title: 'Rentrées totales · FoodExpress',
       },
       {
         path: 'gains',
