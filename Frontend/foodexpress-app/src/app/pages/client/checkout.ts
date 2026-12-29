@@ -1,3 +1,4 @@
+import { CarteTest } from './carte-test';
 import { AideService } from '../../services/aide.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,6 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notification.service';
 import { Adresse, CommandeResponse, MODES_PAIEMENT, ModePaiement, Paiement } from '../../models';
 import { CommandeService } from '../../services/commande.service';
-import { PaiementService } from '../../services/paiement.service';
 import { PanierService } from '../../services/panier.service';
 import { UserService } from '../../services/user.service';
 import { EmptyState } from '../../shared/components/empty-state';
@@ -28,6 +28,7 @@ import { LocationPicker, locationControl } from '../../shared/components/locatio
 @Component({
   selector: 'fx-checkout',
   imports: [
+    CarteTest,
     LocationPicker,
     ReactiveFormsModule,
     RouterLink,
@@ -144,10 +145,7 @@ import { LocationPicker, locationControl } from '../../shared/components/locatio
                   @if (paiement()?.statut === 'ACCEPTE') {
                     <p class="texte-gris">Paiement accepté : votre commande va être confirmée.</p>
                   } @else {
-                    <button mat-flat-button class="btn-vert" (click)="payer()" [disabled]="envoi()">
-                      @if (envoi()) { <mat-spinner diameter="18" /> } @else { <mat-icon>lock</mat-icon> }
-                      Payer {{ c.montantTotal | prix }}
-                    </button>
+                    <fx-carte-test [commandeId]="c.id" [montant]="c.montantTotal" [(paiement)]="paiement" (accepte)="paiementAccepte()" />
                   }
                 </div>
               }
@@ -186,7 +184,6 @@ export class CheckoutPage {
   protected readonly panier = inject(PanierService);
   private readonly auth = inject(AuthService);
   private readonly commandeService = inject(CommandeService);
-  private readonly paiementService = inject(PaiementService);
   private readonly userService = inject(UserService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
@@ -242,26 +239,10 @@ export class CheckoutPage {
     }
   }
 
-  /** Paiement en ligne : création (EN_ATTENTE) puis confirmation (ACCEPTE) */
-  protected async payer(): Promise<void> {
+  protected paiementAccepte(): void {
+    this.notification.succes('Paiement accepté');
     const c = this.commande();
-    if (!c) return;
-    this.envoi.set(true);
-    try {
-      let p = this.paiement() ?? (await firstValueFrom(this.paiementService.creer({ commandeId: c.id, type: 'EN_LIGNE_SIMULE' })));
-      this.paiement.set(p);
-      if (p.statut === 'EN_ATTENTE') {
-        p = await firstValueFrom(this.paiementService.confirmer(p.id));
-        this.paiement.set(p);
-      }
-      this.notification.succes('Paiement accepté');
-      // La commande passe à CONFIRMEE de façon asynchrone (RabbitMQ)
-      setTimeout(() => void this.router.navigate(['/commandes', c.id]), 1500);
-    } catch {
-      // message affiché par l'intercepteur d'erreurs
-    } finally {
-      this.envoi.set(false);
-    }
+    if (c) void this.router.navigate(['/commandes', c.id]);
   }
 
   private async chargerAdresses(): Promise<void> {

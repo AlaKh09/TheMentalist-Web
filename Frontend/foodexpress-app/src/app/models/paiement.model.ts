@@ -19,6 +19,8 @@ export interface Compensation {
 }
 
 export interface Paiement {
+  carteMasquee?: string | null;
+  dateVerification?: string | null;
   id: string;
   commandeId: number;
   clientId: number | null;

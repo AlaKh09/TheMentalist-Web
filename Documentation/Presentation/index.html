@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FoodExpress | Soutenance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fafafa;background:#0c0c10;font:clamp(18px,2.1vw,44px)/1.38 Arial,sans-serif}
+main{max-width:60em;margin:auto}section{padding:8vh 8vw 13vh;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+h1,h2,p{margin:0}h1{font-size:3.6em;letter-spacing:-.065em}h2{font-size:2em;letter-spacing:-.045em;margin-bottom:.65em;line-height:1.07}
+b,strong,a{color:#ff646d}p{max-width:36em;color:#d5d5df;margin-bottom:.8em}
+small{color:#abb0be;font-size:.7em}img{width:28vw;max-width:13em;border-radius:50%;margin-left:auto}
+header{display:flex;align-items:center}header p{max-width:18em;font-size:1.2em}
+dl{margin:0}dt{font-weight:bold;color:#ff848a}dd{margin:0 0 .65em;color:#e3e4ea}
+table{border-collapse:collapse}td,th{border-bottom:1px solid #34353e;text-align:left;padding:.48em .65em .48em 0}th{color:#ff848a}
+nav{display:flex;position:fixed;bottom:0;width:100%;padding:1em 8vw;background:#0c0c10;align-items:center;gap:1.4em;font-size:.66em}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:.25em}button:disabled{opacity:.25}
+output{margin-left:auto}a{text-decoration-thickness:1px;text-underline-offset:.18em}
+[hidden]{display:none}strong{font-size:3em;line-height:1.3;letter-spacing:-.04em}span{color:#ff4352}
+@media(max-width:740px){header{flex-direction:column-reverse}img{margin:0 auto 1em 0}h1{font-size:2.3em}h2{font-size:1.55em}table{font-size:.8em}}
+@media print{@page{size:landscape;margin:0}nav{display:none}section[hidden],section{display:flex;break-after:page;min-height:99vh}body{print-color-adjust:exact}}
+</style>
+<main>
+<section><header><div><small>TheMentalist &nbsp; / &nbsp; 4DAS14-G4</small><h1>Food<span>Express</span></h1><p>Du panier du client au gain du livreur</p></div>
+<img src="../../Frontend/foodexpress-app/public/foodexpress-logo.png" alt=""></header></section>
+<section><h2>Qui traite la commande ?</h2>
+<p>Angular transmet les demandes à la Gateway. Keycloak identifie l’utilisateur et Eureka indique où joindre chaque service.</p>
+<table><tr><th>Services</th><th>Responsabilité</th><th>Stockage</th></tr>
+<tr><td>User et Restaurant</td><td>Profils et menu</td><td>Deux bases MySQL</td></tr>
+<tr><td>Commande</td><td>Panier et statut</td><td>SQL Server</td></tr>
+<tr><td>Paiement</td><td>Décision et remboursement</td><td>MongoDB</td></tr>
+<tr><td>Livraison</td><td>Affectation et suivi</td><td>PostgreSQL</td></tr>
+<tr><td>Portefeuille</td><td>Gains et retraits</td><td>Oracle</td></tr></table></section>
+<section><h2>Comment le client peut-il payer ?</h2>
+<p>Le premier essai a renvoyé <b>403</b>. Le bouton Payer appelait une opération réservée à l’administrateur.</p>
+<dl><dt>Paiement en ligne simulé</dt><dd>Le client peut payer sa propre commande. Paiement vérifie son identité, le mode choisi et le montant auprès de Commande.</dd>
+<dt>Confirmation administrative</dt><dd>Un administrateur valide la première carte de test. Un refus permet de réessayer. Après approbation, le même client peut payer sans nouvelle intervention.</dd></dl></section>
+<section><h2>Quand faut-il attendre une réponse ?</h2>
+<dl><dt>OpenFeign pour une décision immédiate</dt><dd>Livraison consulte les caisses avant de choisir un livreur. Les services se trouvent par leur nom dans Eureka, même si leur adresse change.</dd>
+<dt>RabbitMQ pour communiquer le résultat</dt><dd>Après le paiement, Commande publie sa confirmation. Livraison conserve la demande et réessaie toutes les cinq secondes si aucun livreur ne peut partir.</dd></dl></section>
+<section><h2>Le client suit sa livraison</h2>
+<dl><dt>Avant le départ</dt><dd>Le restaurant fournit son emplacement. Le client choisit le point de livraison. Le livreur peut partager sa position et échanger avec le client.</dd>
+<dt>Pendant la course</dt><dd>Le livreur démarre la livraison. Commande reçoit l’événement et indique au client que la course est en cours.</dd>
+<dt>À la remise du repas</dt><dd>Le livreur termine la course. Il redevient disponible et Portefeuille reçoit le montant de son gain.</dd></dl></section>
+<section><h2>Un seul crédit pour la livraison 11</h2>
+<small>Essai local du 29 décembre 2026, commande 10009</small>
+<strong>0,750 DT</strong>
+<p>Le livreur 1 a reçu 5 % des 15 DT de la commande simulée.</p>
+<p>Commande et Portefeuille ont reçu le même événement de fin de course dans deux files distinctes. La commande affiche « Livrée » et le relevé du livreur contient une seule ligne de gain pour cette course.</p></section>
+<section><h2>Que se passe-t-il en cas de panne ?</h2>
+<p>Nous avons demandé une livraison pour la même commande inexistante à trois moments.</p>
+<table><tr><th>État de Commande</th><th>Réponse de Livraison</th></tr>
+<tr><td>Disponible</td><td>404, commande introuvable</td></tr>
+<tr><td>Service arrêté</td><td>503, vérification impossible</td></tr>
+<tr><td>Après redémarrage et découverte</td><td>404, commande introuvable</td></tr></table>
+<p style="margin-top:1em">Livraison n’affecte aucun livreur tant que la commande reste invérifiable.</p></section>
+<section><h2>Démonstration en direct</h2><dl>
+<dt><a href="http://localhost:4200">FoodExpress</a></dt><dd>Passer une commande simulée, suivre le livreur et vérifier le gain après la remise.</dd>
+<dt><a href="http://localhost:8096/swagger-ui/index.html?urls.primaryName=Livraison">Swagger</a> et <a href="http://localhost:8761">Eureka</a></dt><dd>Comparer les réponses sans jeton et avec un mauvais rôle. Vérifier les services disponibles.</dd>
+<dt><a href="http://localhost:15672/#/queues">RabbitMQ</a> et <a href="http://localhost:3000">Grafana</a></dt><dd>Relier les événements de la course aux journaux, puis observer l’activité HTTP et les erreurs.</dd></dl></section>
+</main>
+<nav><button id="back">← Précédent</button><button id="next">Suivant →</button><output aria-live="polite"></output><button id="full">Plein écran</button></nav>
+<script>
+const slides=[...document.querySelectorAll('section')],back=document.querySelector('#back'),next=document.querySelector('#next')
+let i=0
+function show(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,j)=>s.hidden=j!==i);document.querySelector('output').textContent=(i+1)+' / '+slides.length;back.disabled=!i;next.disabled=i===slides.length-1;scrollTo(0,0)}
+back.onclick=()=>show(i-1);next.onclick=()=>show(i+1)
+document.querySelector('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')back.click()})
+for(const a of document.links){a.target='_blank';a.rel='noopener'}
+show(0)
+</script></html>

@@ -81,6 +81,16 @@ class PaiementApplicationTests {
                 exchange.getResponseBody().write(body);
             }
         });
+        commande.createContext("/api/commandes/43", exchange -> {
+            try (exchange) {
+                byte[] body = """
+                        {"id":43,"clientId":7,"montantTotal":15,"modePaiement":"EN_LIGNE_SIMULE","statut":"CREEE"}
+                        """.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            }
+        });
         commande.start();
         registry.add("spring.cloud.openfeign.client.config.user-service.url",
                 () -> "http://127.0.0.1:" + commande.getAddress().getPort());
@@ -232,13 +242,83 @@ class PaiementApplicationTests {
         assertEvent("paiement.rembourse", "clientId", "7");
     }
 
+    @Test
+    void simulationVerifieProprietaireModeEtMontant() throws Exception {
+        login("CLIENT");
+        Paiement p = new Paiement();
+        p.setId("p");
+        p.setClientId(8L);
+        p.setCommandeId(43L);
+        p.setStatut(StatutPaiement.EN_ATTENTE);
+        p.setType(tn.zynix.paiement.Model.ModePaiement.ESPECES);
+        when(paiements.findById("p")).thenReturn(Optional.of(p));
+        String route = "/api/paiements/p/simulation";
+        mvc.perform(post("/api/paiements/p/confirmation").header("Authorization", "Bearer test"))
+                .andExpect(status().isForbidden());
+        mvc.perform(carte()).andExpect(status().isNotFound());
+        p.setClientId(7L);
+        mvc.perform(carte()).andExpect(status().isConflict());
+        p.setType(tn.zynix.paiement.Model.ModePaiement.EN_LIGNE_SIMULE);
+        mvc.perform(carte()).andExpect(status().isConflict());
+        verifyNoInteractions(rabbit);
+        p.setMontant(15);
+        when(paiements.existsByClientIdAndDateVerificationIsNotNull(7L)).thenReturn(true);
+        when(paiements.soumettreCarte(eq("p"), eq(7L), eq(43L), eq(15d), eq(StatutPaiement.ACCEPTE), anyString(), any())).thenReturn(1L);
+        mvc.perform(carte()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("ACCEPTE"));
+        mvc.perform(carte()).andExpect(status().isConflict());
+        assertEvent("paiement.accepte", "statut", "ACCEPTE", 43L, 15);
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder carte() {
+        return post("/api/paiements/p/simulation").header("Authorization", "Bearer test")
+                .contentType("application/json").content("{\"jeton\":\"test_4242\"}");
+    }
+
+    @Test
+    void premierPaiementAttendPuisRefusNouvelEssaiEtValidation() throws Exception {
+        login("CLIENT");
+        Paiement p = new Paiement();
+        p.setId("p");
+        p.setCommandeId(43L);
+        p.setClientId(7L);
+        p.setMontant(15);
+        p.setType(tn.zynix.paiement.Model.ModePaiement.EN_LIGNE_SIMULE);
+        p.setStatut(StatutPaiement.EN_ATTENTE);
+        when(paiements.findById("p")).thenReturn(Optional.of(p));
+        when(paiements.soumettreCarte(eq("p"), eq(7L), eq(43L), eq(15d), eq(StatutPaiement.EN_ATTENTE), anyString(), any())).thenReturn(1L);
+        when(paiements.examinerCarte(eq("p"), eq(7L), eq(43L), eq(15d), any(), any())).thenReturn(1L);
+        mvc.perform(carte().content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(carte()).andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
+        mvc.perform(carte()).andExpect(status().isConflict());
+        String route = "/api/paiements/p/";
+        mvc.perform(post(route+"refus").header("Authorization","Bearer test")).andExpect(status().isForbidden());
+        verifyNoInteractions(rabbit);
+        login("ADMIN");
+        mvc.perform(post(route+"refus").header("Authorization","Bearer test")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("REFUSE"));
+        assertEvent("paiement.refuse","motif","SIMULATION_REESSAYABLE",43L,15);
+        assertThat(p.getDateVerification()).isNull();
+        login("CLIENT");
+        mvc.perform(carte()).andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
+        login("ADMIN");
+        mvc.perform(post(route+"confirmation").header("Authorization","Bearer test")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.dateVerification").isNotEmpty());
+        mvc.perform(post(route+"confirmation").header("Authorization","Bearer test")).andExpect(status().isConflict());
+        assertEvent("paiement.accepte", "statut", "ACCEPTE", 43L, 15);
+    }
+
     private void assertEvent(String key, String field, String value) throws IOException {
+        assertEvent(key, field, value, 42L, 13.75);
+    }
+
+    private void assertEvent(String key, String field, String value, long commandeId, double montant) throws IOException {
         var message = ArgumentCaptor.forClass(Message.class);
         verify(rabbit).send(eq("foodexpress.events"), eq(key), message.capture());
         assertThat(message.getValue().getMessageProperties().getContentType()).isEqualTo("application/json");
         var body = mapper.readTree(message.getValue().getBody());
-        assertThat(body.path("commandeId").asLong()).isEqualTo(42L);
-        assertThat(body.path("montant").asDouble()).isEqualTo(13.75);
+        assertThat(body.path("commandeId").asLong()).isEqualTo(commandeId);
+        assertThat(body.path("montant").asDouble()).isEqualTo(montant);
         assertThat(body.path(field).asText()).isEqualTo(value);
     }
 
@@ -265,9 +345,9 @@ class PaiementApplicationTests {
             .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("c"));
         mvc.perform(delete(base+"/p").header("Authorization", "Bearer test"))
             .andExpect(status().isConflict());
-        when(paiements.deleteByIdAndCompensationIsNull("other")).thenReturn(1L);
+        when(paiements.deleteByIdAndCompensationIsNullAndDateVerificationIsNull("other")).thenReturn(1L);
         mvc.perform(delete(base+"/other").header("Authorization", "Bearer test"))
             .andExpect(status().isNoContent());
-        verify(paiements).deleteByIdAndCompensationIsNull("p");
+        verify(paiements).deleteByIdAndCompensationIsNullAndDateVerificationIsNull("p");
     }
 }

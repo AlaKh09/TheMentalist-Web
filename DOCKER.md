@@ -67,15 +67,26 @@ docker compose logs -f                       # tout
 
 Un service en erreur redémarre automatiquement (`restart: on-failure`).
 
-## Supervision de Livraison
+## Tester la validation du premier paiement
 
-Avec Docker Compose, ouvrir [FoodExpress · Livraison](http://localhost:3000/d/foodexpress-livraison/foodexpress-c2b7-livraison) en lecture seule. [Prometheus](http://localhost:9090/targets) doit afficher une seule cible, `livraison`, avec l'état UP. Les deux interfaces sont publiées sur la boucle locale. Aucun compte Grafana n'est nécessaire pour consulter le tableau de bord.
+1. Dans [FoodExpress](http://localhost:4200), ouvrir une commande en ligne avec un compte client. Choisir **Remplir la carte de test** puis **Payer**. Utiliser uniquement les données fictives proposées. Le navigateur transmet le jeton de démonstration `test_4242`. Aucun numéro complet ni CVV ne quitte le formulaire.
+2. Dans une fenêtre privée, se connecter avec le compte administrateur puis ouvrir [Paiements](http://localhost:4200/admin/paiements). Dans **Paiements en attente**, repérer la commande. **Refuser** permet de réessayer sur la même commande. **Accepter** valide le paiement et le client.
+3. La page du client actualise le statut toutes les trois secondes pendant l’attente. Une acceptation déclenche `paiement.accepte`. Commande confirme alors l’achat et la livraison peut démarrer.
+4. Refaire un achat avec ce même client. Après saisie de la carte fictive, le paiement passe directement à ACCEPTE. Un autre client doit obtenir sa propre validation.
 
-Sur un autre PC, lancer `docker compose up -d --build` depuis la racine. Le conteneur `monitoring-init` initialise deux mots de passe dans des volumes locaux séparés, puis s'arrête avec le code 0. Prometheus lit les métriques toutes les 10 secondes sur le réseau Compose avec un compte réservé à cette tâche. Les données sont conservées sept jours. Sans configuration du fichier de mot de passe, le service refuse l'accès aux métriques. Les API métier restent protégées par Keycloak.
+La date de la première approbation reste sur le paiement dans MongoDB. Les paiements antérieurs à cette fonctionnalité ne valent pas approbation. Les espèces restent indépendantes. Pour tester la persistance sans toucher aux comptes de démonstration, définir `TEST_MONGO_PORT` avec le port local d’une instance MongoDB jetable puis lancer `mvnw.cmd test` dans `Backend/paiement-service`. Le test utilise une base aléatoire dédiée.
+
+## Supervision de Livraison et Paiement
+
+Avec Docker Compose, ouvrir [FoodExpress · Paiement](http://localhost:3000/d/foodexpress-paiement/foodexpress-c2b7-paiement) ou [FoodExpress · Livraison](http://localhost:3000/d/foodexpress-livraison/foodexpress-c2b7-livraison) en lecture seule. [Prometheus](http://localhost:9090/targets) doit afficher les deux cibles `livraison` et `paiement` avec l’état UP. Les deux interfaces sont publiées sur la boucle locale. Aucun compte Grafana n'est nécessaire pour consulter le tableau de bord.
+
+Sur un autre PC, lancer `docker compose up -d --build` depuis la racine. Le conteneur `monitoring-init` initialise trois mots de passe dans des volumes locaux séparés, puis s'arrête avec le code 0. Prometheus lit les métriques toutes les 10 secondes sur le réseau Compose avec un compte réservé à cette tâche. Les données sont conservées sept jours. Sans configuration du fichier de mot de passe, le service refuse l'accès aux métriques. Les API métier restent protégées par Keycloak.
 
 Pour la démonstration, ouvrir le tableau de bord puis utiliser Swagger via le port 8096. Avec un compte livreur, appeler plusieurs fois `GET /api/livreurs/me`. Refaire un appel sans jeton pour voir les erreurs 4xx. Attendre deux collectes pour les débits et les latences. Les graphiques HTTP excluent Actuator et Swagger UI et incluent les rejets de sécurité sans route identifiée. Les temps de réponse restent vides sans trafic.
 
-Les compteurs métier sont recalculés depuis PostgreSQL toutes les 15 secondes. Les livraisons terminées représentent le total en base. Les livreurs occupés ont au moins une livraison ASSIGNEE ou EN_COURS. Les livreurs disponibles ont le drapeau disponible. Les valeurs métier sont masquées si la collecte échoue ou si le dernier calcul date de plus de 50 secondes.
+Pour Paiement, appeler plusieurs fois `GET /api/paiements` avec un compte administrateur via la passerelle. Toutes les 15 secondes, le service compte les paiements dans MongoDB par statut actuel (en attente, acceptés, payés, refusés, remboursés). Dans Grafana, « Payés » inclut les statuts `ACCEPTE` et `PAYE`. Chaque paiement accepté figure donc aussi dans « Payés » dès la même collecte. Les deux chiffres ne s’additionnent pas. Un paiement remboursé sort des deux groupes. Ces compteurs ne contiennent ni identifiants ni montants. Ils restent à zéro sur une base vide. Si le tableau manque après une mise à jour, lancer `docker compose restart grafana`.
+
+Pour Livraison, les compteurs métier sont recalculés depuis PostgreSQL toutes les 15 secondes. Les livraisons terminées représentent le total en base. Les livreurs occupés ont au moins une livraison ASSIGNEE ou EN_COURS. Les livreurs disponibles ont le drapeau disponible. Les valeurs métier sont masquées si la collecte échoue ou si le dernier calcul date de plus de 50 secondes.
 
 ## Vérifier RabbitMQ sur un autre PC
 

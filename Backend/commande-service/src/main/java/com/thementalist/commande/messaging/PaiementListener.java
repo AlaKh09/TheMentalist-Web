@@ -19,7 +19,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * paiement.accepte : CREEE -> CONFIRMEE (publie CommandeConfirmee)
- * paiement.refuse  : CREEE/CONFIRMEE -> ANNULEE, motif "Paiement refusé" (publie CommandeAnnulee)
+ * Un refus de carte simulée autorise une nouvelle tentative sur la même commande.
+ * Autre paiement.refuse  : CREEE/CONFIRMEE -> ANNULEE, motif "Paiement refusé" (publie CommandeAnnulee)
  * Commande introuvable ou transition interdite : WARN et message ignoré (pas de boucle).
  */
 @Component
@@ -49,7 +50,13 @@ public class PaiementListener {
         try {
             switch (routingKey) {
                 case RabbitMQConfig.RK_PAIEMENT_ACCEPTE -> paiementAccepte(commandeId);
-                case RabbitMQConfig.RK_PAIEMENT_REFUSE -> paiementRefuse(commandeId);
+                case RabbitMQConfig.RK_PAIEMENT_REFUSE -> {
+                    if ("SIMULATION_REESSAYABLE".equals(event.motif())) {
+                        log.info("Nouvelle tentative de paiement possible pour la commande {}", commandeId);
+                    } else {
+                        paiementRefuse(commandeId);
+                    }
+                }
                 case RK_PAIEMENT_REMBOURSE -> log.info("Message [{}] ignoré (non concerné)", routingKey);
                 default -> log.warn("Routing key inconnue [{}] : message ignoré", routingKey);
             }

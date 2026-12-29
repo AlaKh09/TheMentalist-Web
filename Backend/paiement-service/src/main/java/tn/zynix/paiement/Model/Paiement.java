@@ -24,4 +24,7 @@ public class Paiement {
     private StatutPaiement statut;
     private LocalDateTime datePaiement;
     private Compensation compensation;
+    private String carteMasquee;
+    // Seule la validation manuelle d'une carte de démonstration renseigne cette date.
+    private LocalDateTime dateVerification;
 }

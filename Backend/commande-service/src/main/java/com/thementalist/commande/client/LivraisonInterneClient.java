@@ -3,7 +3,7 @@ package com.thementalist.commande.client;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "livraison-interne", url = "${foodexpress.livraison.url:http://localhost:8085}")
+@FeignClient(name = "livraison-service", contextId = "livraison-interne")
 public interface LivraisonInterneClient {
     @PostMapping("/interne/livraisons/{id}/abandon")
     void abandonner(@PathVariable("id") Long commandeId, @RequestHeader("X-Cle-Interne") String cle);

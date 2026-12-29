@@ -1,3 +1,4 @@
+import { CarteTest } from './carte-test';
 import { DeliveryMap } from './delivery-map';
 import { DeliveryChat } from './delivery-chat';
 import { AideService } from '../../services/aide.service';
@@ -47,6 +48,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 @Component({
   selector: 'fx-order-detail',
   imports: [
+    CarteTest,
     DeliveryMap,
     DeliveryChat,
     RouterLink,
@@ -116,12 +118,12 @@ export class OrderDetailPage {
       this.auth.estClient() &&
       c?.modePaiement === 'EN_LIGNE_SIMULE' &&
       c.statut === 'CREEE' &&
-      (!p || p.statut === 'EN_ATTENTE')
+      (!p || p.statut === 'EN_ATTENTE' || (p.statut === 'REFUSE' && !!p.carteMasquee))
     );
   });
   protected readonly estAdmin = computed(() => this.auth.estAdmin());
   /** Paiement EN_ATTENTE : l'admin peut le confirmer */
-  protected readonly peutConfirmerPaiement = computed(() => this.estAdmin() && this.paiement()?.statut === 'EN_ATTENTE');
+  protected readonly peutConfirmerPaiement = computed(() => this.estAdmin() && this.paiement()?.statut === 'EN_ATTENTE' && this.paiement()?.type !== 'EN_LIGNE_SIMULE');
   /** Livraison : création si CONFIRMEE sans livraison (restaurateur, admin) */
   protected readonly peutCreerLivraison = computed(
     () => this.auth.aUnRole('ADMIN') && this.commande()?.statut === 'CONFIRMEE' && !this.livraison(),
@@ -204,23 +206,9 @@ export class OrderDetailPage {
     void this.executer(() => this.commandeService.changerStatut(this.commande()!.id, statut), 'Statut mis à jour');
   }
 
-  /** Paiement en ligne : création si besoin, puis confirmation */
-  protected async payer(): Promise<void> {
-    const c = this.commande()!;
-    this.action.set(true);
-    try {
-      let p =
-        this.paiement() ?? (await firstValueFrom(this.paiementService.creer({ commandeId: c.id, type: 'EN_LIGNE_SIMULE' })));
-      if (p.statut === 'EN_ATTENTE') p = await firstValueFrom(this.paiementService.confirmer(p.id));
-      this.paiement.set(p);
-      this.notification.succes('Paiement accepté : la commande va être confirmée');
-      // CONFIRMEE arrive via RabbitMQ : on relit la commande un peu plus tard
-      setTimeout(() => this.recharger(), 1500);
-    } catch {
-      // message affiché par l'intercepteur
-    } finally {
-      this.action.set(false);
-    }
+  protected paiementAccepte(): void {
+    this.notification.succes('Paiement accepté');
+    setTimeout(() => this.recharger(), 1500);
   }
 
   protected confirmerPaiement(): void {

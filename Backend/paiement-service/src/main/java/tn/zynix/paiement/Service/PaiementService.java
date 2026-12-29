@@ -110,6 +110,9 @@ public class PaiementService {
     // only update the fields that are sent (not null)
     public Paiement update(String id, Paiement data) {
         Paiement p = getById(id);
+        if (p.getType() == ModePaiement.EN_LIGNE_SIMULE || data.getType() == ModePaiement.EN_LIGNE_SIMULE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Utiliser les actions de paiement en ligne");
+        }
         if (data.getMontant() > 0) {
             p.setMontant(data.getMontant());
         }
@@ -122,8 +125,83 @@ public class PaiementService {
         return repo.save(p);
     }
 
+    public Paiement simuler(String id, Long clientId, String jeton) {
+        if (!"test_4242".equals(jeton)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Carte de démonstration invalide");
+        }
+        Paiement p = getById(id);
+        if (!clientId.equals(p.getClientId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Paiement introuvable");
+        }
+        boolean premiereSoumission = p.getStatut() == StatutPaiement.EN_ATTENTE && p.getCarteMasquee() == null;
+        boolean nouvelEssai = p.getStatut() == StatutPaiement.REFUSE && p.getCarteMasquee() != null;
+        if (p.getType() != ModePaiement.EN_LIGNE_SIMULE || !(premiereSoumission || nouvelEssai)) {
+            throw conflit();
+        }
+        verifierSimulation(p, clientId);
+        boolean verifie = repo.existsByClientIdAndDateVerificationIsNotNull(clientId);
+        var statut = verifie ? StatutPaiement.ACCEPTE : StatutPaiement.EN_ATTENTE;
+        String carte = "•••• 4242";
+        var date = LocalDateTime.now();
+        if (repo.soumettreCarte(id, clientId, p.getCommandeId(), p.getMontant(), statut, carte, date) != 1) {
+            throw conflit();
+        }
+        p.setStatut(statut);
+        p.setCarteMasquee(carte);
+        p.setDatePaiement(date);
+        if (verifie) paiementProducer.publierDecision(p);
+        return p;
+    }
+
+    private void verifierSimulation(Paiement p, Long clientId) {
+        CommandeDto commande;
+        try {
+            commande = commandeClient.getCommande(p.getCommandeId());
+        } catch (FeignException.NotFound | FeignException.Forbidden ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable", ex);
+        } catch (FeignException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Commande indisponible", ex);
+        }
+        if (commande == null || !clientId.equals(commande.clientId())
+                || !p.getCommandeId().equals(commande.id())
+                || !"CREEE".equals(commande.statut())
+                || !ModePaiement.EN_LIGNE_SIMULE.name().equals(commande.modePaiement())
+                || commande.montantTotal() == null || !Double.isFinite(p.getMontant())
+                || p.getMontant() < 0 || Double.compare(commande.montantTotal(), p.getMontant()) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Commande incompatible avec le paiement");
+        }
+    }
+
+    private ResponseStatusException conflit() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Paiement déjà traité ou incompatible");
+    }
+
     public Paiement confirmer(String id) {
-        return decider(getById(id), StatutPaiement.ACCEPTE);
+        Paiement p = getById(id);
+        if (p.getType() == ModePaiement.EN_LIGNE_SIMULE) {
+            return examiner(p, StatutPaiement.ACCEPTE);
+        }
+        return decider(p, StatutPaiement.ACCEPTE);
+    }
+
+    public Paiement refuserSimulation(String id) {
+        return examiner(getById(id), StatutPaiement.REFUSE);
+    }
+
+    private Paiement examiner(Paiement p, StatutPaiement statut) {
+        if (p.getType() != ModePaiement.EN_LIGNE_SIMULE || p.getCarteMasquee() == null
+                || p.getStatut() != StatutPaiement.EN_ATTENTE || p.getClientId() == null) {
+            throw conflit();
+        }
+        verifierSimulation(p, p.getClientId());
+        var verification = statut == StatutPaiement.ACCEPTE ? LocalDateTime.now() : null;
+        if (repo.examinerCarte(p.getId(), p.getClientId(), p.getCommandeId(), p.getMontant(), statut, verification) != 1) {
+            throw conflit();
+        }
+        p.setDateVerification(verification);
+        p.setStatut(statut);
+        paiementProducer.publierDecision(p);
+        return p;
     }
 
     private Paiement decider(Paiement p, StatutPaiement statut) {
@@ -170,9 +248,9 @@ public class PaiementService {
     }
 
     public void delete(String id) {
-        if (repo.deleteByIdAndCompensationIsNull(id) == 0) {
+        if (repo.deleteByIdAndCompensationIsNullAndDateVerificationIsNull(id) == 0) {
             getById(id);
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Paiement avec compensation");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Paiement avec compensation ou vérification");
         }
     }
 }

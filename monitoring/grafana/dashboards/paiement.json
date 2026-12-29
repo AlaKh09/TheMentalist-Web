@@ -1,0 +1,790 @@
+{
+  "uid": "foodexpress-paiement",
+  "title": "FoodExpress · Paiement",
+  "tags": [
+    "FoodExpress",
+    "Paiement"
+  ],
+  "schemaVersion": 39,
+  "version": 2,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "État du service",
+      "description": "Disponibilité de la cible Prometheus de Paiement.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "HORS LIGNE"
+                },
+                "1": {
+                  "text": "EN LIGNE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"paiement\"}",
+          "legendFormat": "État",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "En attente",
+      "description": "Nombre de paiements actuellement au statut EN_ATTENTE dans MongoDB.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"EN_ATTENTE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "En attente",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Acceptés",
+      "description": "Nombre de paiements actuellement au statut ACCEPTE dans MongoDB.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"ACCEPTE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Acceptés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Payés",
+      "description": "Les paiements acceptés sont inclus dans les paiements payés (ACCEPTE ou PAYE). Ne pas additionner ces deux chiffres. Les remboursements sont exclus.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum without (statut) (paiement_transactions{job=\"paiement\",statut=~\"ACCEPTE|PAYE\"}) and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Payés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Refusés",
+      "description": "Nombre de paiements actuellement au statut REFUSE dans MongoDB.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"REFUSE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Refusés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Remboursés",
+      "description": "Nombre de paiements actuellement au statut REMBOURSE dans MongoDB.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"REMBOURSE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Remboursés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Requêtes API par minute",
+      "description": "Débit moyen sur deux minutes, hors Actuator.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 60",
+          "legendFormat": "Requêtes/min",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Temps de réponse API",
+      "description": "Moyenne et 95e percentile sur deux minutes. Une période sans requête reste vide.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) / sum(rate(http_server_requests_seconds_count{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 1000",
+          "legendFormat": "Moyenne",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m]))) * 1000",
+          "legendFormat": "P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Erreurs HTTP par minute",
+      "description": "Réponses 4xx et 5xx sur les routes métier.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"4..\"}[2m])) or (0 * sum(up{job=\"paiement\"} == 1))) * 60",
+          "legendFormat": "4xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"paiement\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"5..\"}[2m])) or (0 * sum(up{job=\"paiement\"} == 1))) * 60",
+          "legendFormat": "5xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Mémoire JVM",
+      "description": "Mémoire utilisée par la JVM du service Paiement.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"paiement\",area=\"heap\"})",
+          "legendFormat": "Heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_used_bytes{job=\"paiement\",area=\"nonheap\"})",
+          "legendFormat": "Hors heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Suivi des paiements",
+      "description": "Les paiements acceptés sont inclus dans les paiements payés (ACCEPTE ou PAYE). Ne pas additionner ces deux chiffres. Les remboursements sont exclus.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"EN_ATTENTE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "En attente",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"ACCEPTE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Acceptés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "sum without (statut) (paiement_transactions{job=\"paiement\",statut=~\"ACCEPTE|PAYE\"}) and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Payés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Refus et remboursements",
+      "description": "Évolution des nombres de paiements par état, et non du volume des nouveaux événements.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"REFUSE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Refusés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "paiement_transactions{job=\"paiement\",statut=\"REMBOURSE\"} and on(job,instance) (time() - paiement_snapshot_timestamp_seconds{job=\"paiement\"} < 50) and on(job,instance) (up{job=\"paiement\"} == 1)",
+          "legendFormat": "Remboursés",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Livraison",
+      "type": "link",
+      "url": "/d/foodexpress-livraison",
+      "keepTime": true
+    }
+  ]
+}

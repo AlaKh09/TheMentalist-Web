@@ -49,6 +49,18 @@ public class PaiementController {
         return service.update(id, p);
     }
 
+    public record CarteTest(String jeton) {}
+
+    @PostMapping("/{id}/refus")
+    public Paiement refuser(@PathVariable String id) {
+        return service.refuserSimulation(id);
+    }
+
+    @PostMapping("/{id}/simulation")
+    public Paiement simuler(@PathVariable String id, @RequestBody CarteTest carte) {
+        return service.simuler(id, access.currentClientId(), carte.jeton());
+    }
+
     @PostMapping("/{id}/confirmation")
     public Paiement confirmer(@PathVariable String id) {
         return service.confirmer(id);

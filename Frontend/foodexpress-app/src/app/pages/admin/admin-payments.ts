@@ -1,3 +1,5 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, exhaustMap, timer } from 'rxjs';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +31,21 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
       @if (chargement()) {
         <fx-chargement />
       } @else {
+        <section class="carte attente">
+          <h2>Paiements en attente ({{ demandes().length }})</h2>
+          @for (p of demandes(); track p.id) {
+            <div class="demande">
+              <div><a [routerLink]="['/commandes', p.commandeId]">Commande n° {{ p.commandeId }}</a>
+                <small>Client n° {{ p.clientId }} · Carte de test {{ p.carteMasquee }}</small>
+              </div>
+              <strong>{{ p.montant | prix }}</strong>
+              <div>
+                <button mat-stroked-button (click)="decider(p, false)" [disabled]="decision()">Refuser</button>
+                <button mat-flat-button class="btn-vert" (click)="decider(p, true)" [disabled]="decision()">Accepter</button>
+              </div>
+            </div>
+          } @empty { <p>Aucune carte de test à valider.</p> }
+        </section>
         <div class="carte">
           <fx-table
             [colonnes]="colonnes"
@@ -60,7 +77,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
       }
       <ng-template #actions let-p>
         <button mat-icon-button (click)="voir(p)" matTooltip="Détail"><mat-icon>info</mat-icon></button>
-        @if (p.statut === 'EN_ATTENTE') {
+        @if (p.statut === 'EN_ATTENTE' && p.type !== 'EN_LIGNE_SIMULE') {
           <button mat-stroked-button class="contour-succes" (click)="confirmer(p)"><mat-icon>verified</mat-icon>Confirmer</button>
         }
         <a mat-button [routerLink]="['/commandes', p.commandeId]">Commande<mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
@@ -68,6 +85,11 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
     </div>
   `,
   styles: `
+    .attente {margin-bottom:1rem}
+    .demande {display:flex;align-items:center;flex-wrap:wrap;gap:1rem;padding:1rem 0;border-top:1px solid #8884;margin-top:1rem}
+    .demande div:first-child {flex:1;min-width:12rem}
+    .demande small {display:block;color:var(--fx-texte-2);margin-top:.35rem}
+    .demande button {margin:.2rem}
     .detail { margin-top: 1.25rem; }
     .entete { display: flex; justify-content: space-between; align-items: center; }
     h2 { font-size: 1.1rem; margin: 0; word-break: break-all; }
@@ -94,6 +116,8 @@ export class AdminPaymentsPage {
   ];
   protected readonly chargement = signal(true);
   private readonly paiements = signal<Paiement[]>([]);
+  protected readonly decision = signal(false);
+  protected readonly demandes = computed(() => this.paiements().filter(p => p.statut === 'EN_ATTENTE' && p.carteMasquee));
   protected readonly lignes = computed(() => this.paiements().map((p) => ({ ...p, compensationMontant: p.compensation?.montant ?? null })));
   protected readonly totalAccepte = computed(() =>
     this.paiements()
@@ -102,13 +126,40 @@ export class AdminPaymentsPage {
   );
 
   constructor() {
-    this.paiementService.lister().subscribe({
+    timer(0, 5000).pipe(
+      exhaustMap(() => this.paiementService.lister().pipe(catchError(() => {
+        this.chargement.set(false);
+        return EMPTY;
+      }))),
+      takeUntilDestroyed(),
+    ).subscribe({
       next: (liste) => {
         this.paiements.set(liste);
         this.chargement.set(false);
       },
       error: () => this.chargement.set(false),
     });
+  }
+
+  protected decider(p: Paiement, accepter: boolean): void {
+    const titre = accepter ? 'Accepter le paiement' : 'Refuser le paiement';
+    const message = accepter
+      ? 'Ce client pourra ensuite payer en ligne sans validation manuelle.'
+      : 'Le client pourra réessayer sur la même commande.';
+    this.dialog.open(ConfirmDialog, {data: {titre, message, confirmer: accepter ? 'Accepter' : 'Refuser'}})
+      .afterClosed().subscribe(ok => {
+        if (!ok || this.decision()) return;
+        this.decision.set(true);
+        (accepter ? this.paiementService.confirmer(p.id) : this.paiementService.refuser(p.id)).subscribe({
+          next: maj => {
+            this.paiements.update(list => list.map(item => item.id === maj.id ? maj : item));
+            if (this.detail()?.id === maj.id) this.detail.set(maj);
+            this.notification.succes(accepter ? 'Paiement accepté' : 'Paiement refusé');
+            this.decision.set(false);
+          },
+          error: () => this.decision.set(false),
+        });
+      });
   }
 
   protected voir(p: Paiement): void {

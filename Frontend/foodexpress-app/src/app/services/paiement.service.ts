@@ -15,7 +15,16 @@ export class PaiementService {
     return this.http.post<Paiement>(this.base, req);
   }
 
-  /** EN_ATTENTE -> ACCEPTE (la commande passe ensuite à CONFIRMEE via RabbitMQ) */
+  /** Le serveur choisit entre validation manuelle et acceptation automatique. */
+  simuler(id: string): Observable<Paiement> {
+    return this.http.post<Paiement>(this.base + '/' + encodeURIComponent(id) + '/simulation', {jeton: 'test_4242'});
+  }
+
+  refuser(id: string): Observable<Paiement> {
+    return this.http.post<Paiement>(this.base + '/' + encodeURIComponent(id) + '/refus', {});
+  }
+
+  /** Confirmation administrative. */
   confirmer(id: string): Observable<Paiement> {
     return this.http.post<Paiement>(`${this.base}/${id}/confirmation`, {});
   }

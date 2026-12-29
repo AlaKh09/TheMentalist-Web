@@ -178,9 +178,7 @@
               </button>
             }
             @if (peutPayer()) {
-              <button mat-flat-button class="btn-vert pleine-largeur" (click)="payer()" [disabled]="action()">
-                <mat-icon>lock</mat-icon>Payer {{ c.montantTotal | prix }}
-              </button>
+              <fx-carte-test [commandeId]="c.id" [montant]="c.montantTotal" [(paiement)]="paiement" (accepte)="paiementAccepte()" />
             }
           </section>
         }

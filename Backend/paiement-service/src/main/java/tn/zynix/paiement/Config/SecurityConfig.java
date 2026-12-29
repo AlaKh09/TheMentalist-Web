@@ -26,6 +26,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
 
+                        // Sans configuration dédiée, refuser toute lecture des métriques.
+                        .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
+
                         // Swagger
                         .requestMatchers(
                                 "/swagger-ui.html",
@@ -42,8 +45,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/paiements/*/compensations")
                         .hasAnyRole("ADMIN", "CLIENT", "SYSTEM")
                         .requestMatchers("/api/paiements/*/compensations").denyAll()
+                        .requestMatchers(HttpMethod.POST, "/api/paiements/*/simulation").hasRole("CLIENT")
                         // Seul un admin confirme un paiement
-                        .requestMatchers(HttpMethod.POST, "/api/paiements/*/confirmation").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/paiements/*/confirmation", "/api/paiements/*/refus").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/paiements/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/paiements/**")
                         .hasRole("ADMIN")

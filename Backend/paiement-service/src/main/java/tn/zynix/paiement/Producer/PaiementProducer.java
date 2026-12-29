@@ -26,7 +26,9 @@ public class PaiementProducer {
             default -> throw new IllegalArgumentException("Décision de paiement attendue");
         };
         envoyer(key, new Decision(paiement.getId(), paiement.getCommandeId(),
-                paiement.getMontant(), paiement.getStatut().name(), null));
+                paiement.getMontant(), paiement.getStatut().name(),
+                paiement.getStatut() == tn.zynix.paiement.Model.StatutPaiement.REFUSE
+                        && paiement.getCarteMasquee() != null ? "SIMULATION_REESSAYABLE" : null));
     }
 
     public void publierPaiementRembourse(String paiementId, Long commandeId, Long clientId,
