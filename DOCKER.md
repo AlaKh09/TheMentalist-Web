@@ -97,9 +97,15 @@ docker compose up -d --build --wait --wait-timeout 600
 .\check-rabbitmq.ps1
 ```
 
-Dans [Queues and Streams](http://localhost:15673/#/queues), utiliser le compte local `guest` / `guest`. Chaque PC a son propre broker. Compose fixe l'image de gestion RabbitMQ 3.13.7 par son empreinte. Les services déclarent les files durables et les liaisons au démarrage. Le script vérifie les 10 files, leurs consommateurs et les liaisons de `foodexpress.events`. Un compteur **Ready** à zéro est normal après traitement. Regarder **Message rates** pendant le test.
+Dans [Queues and Streams](http://localhost:15673/#/queues), utiliser le compte local `guest` / `guest`. Chaque PC a son propre broker. Compose fixe l'image de gestion RabbitMQ 3.13.7 par son empreinte. Les services déclarent les files durables et les liaisons au démarrage. Le script vérifie les 11 files, leurs consommateurs et les liaisons de `foodexpress.events`. Un compteur **Ready** à zéro est normal après traitement. Regarder **Message rates** pendant le test.
 
 Les ports hôte 5673 et 15673 évitent les conflits avec RabbitMQ installé sur Windows (5672 et 15672). Les conteneurs utilisent toujours rabbitmq:5672. Pour changer les ports hôte, définir RABBITMQ_HOST_PORT et RABBITMQ_MANAGEMENT_PORT dans le fichier .env local. Ne pas copier ce fichier sur un autre PC, car il peut référencer un volume local. Pour suspendre et reprendre en gardant le même broker, utiliser `docker compose stop` et `docker compose start`.
+
+### Notifications dans la barre de navigation
+
+Le service User consomme les événements de livraison, de paiement, d’annulation de commande et de blocage de portefeuille via `user.notifications.queue`. Il conserve les notifications dans MySQL.
+
+Pour tester, ouvrir la session du client dans un navigateur et celle du livreur affecté dans un autre. Démarrer une livraison de test depuis le compte du livreur. La cloche du client affiche le compteur après actualisation automatique (toutes les 10 secondes). Ouvrir une notification pour consulter la commande, ou cliquer sur **Tout marquer comme lu**. Recharger la page pour vérifier que le compteur reste à zéro si aucun nouveau message n’est arrivé.
 
 | Action de test | Effet attendu |
 |---|---|
@@ -205,3 +211,9 @@ Entre conteneurs, les services utilisent les noms Docker et les ports internes
 (`mysql:3306`, `sqlserver:1433`, `postgres-livraison:5432`, `oracle-portefeuille:1521`,
 `keycloak:8080`, …) : ces valeurs sont fixées dans le `docker-compose.yml` et surchargent
 les `application.properties` (qui restent en `localhost` pour le lancement hors Docker).
+
+### Test sur téléphone (Windows, Wi-Fi privé)
+
+Après le démarrage de Compose, lancer `.\mobile.ps1` depuis la racine du projet. Si nécessaire, préciser l’adresse IPv4 du PC avec `-Ip 192.168.100.170` (exemple). Utiliser l’URL HTTPS affichée sur le téléphone connecté au même réseau. Le PC conserve http://localhost:4200.
+
+Le script utilise OpenSSL (Git pour Windows), le compte de démarrage du Keycloak local et un certificat de test auto-signé valable 30 jours. Comparer l’empreinte SHA-256 affichée par le script avec celle du certificat avant de se connecter. Utiliser uniquement des comptes de démonstration. Ne jamais partager la clé privée dans .mobile. Relancer le script après une modification de l’IP ou une recréation du frontend. Pour retirer la redirection mobile de Keycloak et rétablir le frontend standard, lancer `.\mobile.ps1 -Stop` avant de quitter le Wi-Fi.

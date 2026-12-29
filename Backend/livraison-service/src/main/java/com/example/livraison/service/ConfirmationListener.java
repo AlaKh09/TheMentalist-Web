@@ -50,10 +50,11 @@ public class ConfirmationListener {
             Long id = demande.getCommandeId();
             try {
                 if (!livraisons.existsByCommandeId(id)) {
-                    var statut = clients.commande(id).get("statut");
+                    var commande = clients.commande(id);
+                    var statut = commande.get("statut");
                     if (statut == null) continue;
                     if ("CONFIRMEE".equals(statut)) {
-                        service.assignerAutomatiquement(id, cle);
+                        service.assignerAutomatiquement(id, cle, commande);
                         if (!livraisons.existsByCommandeId(id)) continue;
                     }
                 }

@@ -10,6 +10,7 @@ import { Component, input } from '@angular/core';
     </span>
   `,
   styles: `
+    @media (max-width: 380px) { :host-context(fx-navbar) .logo-texte { display:none; } }
     .logo {
       display: inline-flex;
       align-items: center;

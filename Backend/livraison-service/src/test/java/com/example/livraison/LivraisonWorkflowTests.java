@@ -66,7 +66,7 @@ class LivraisonWorkflowTests {
         assertNotNull(delivery.getDateAffectation());
         assertFalse(driver.isDisponible());
 
-        verify(orders).getCommande(42L, "Bearer test");
+        verify(orders).getDetails(42L, "Bearer test");
         verify(drivers).save(driver);
 
         verify(events).publishEvent(new LivraisonNotification(

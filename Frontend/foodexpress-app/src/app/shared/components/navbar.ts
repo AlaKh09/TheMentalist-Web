@@ -1,3 +1,4 @@
+import { Notifications } from './notifications';
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -26,6 +27,7 @@ import { Logo } from './logo';
     MatDividerModule,
     LibellePipe,
     Logo,
+    Notifications,
   ],
   template: `
     <mat-toolbar class="navbar">
@@ -68,6 +70,7 @@ import { Logo } from './logo';
       }
 
       @if (auth.connecte()) {
+        <fx-notifications />
         <button mat-button [matMenuTriggerFor]="menuCompte" class="compte">
           <mat-icon>account_circle</mat-icon>
           <span class="nom">{{ auth.nomUtilisateur() }}</span>
@@ -139,6 +142,9 @@ import { Logo } from './logo';
       .nom { display: none; }
     }
     @media (max-width: 600px) {
+      .navbar { gap: 0; padding: 0 5px; }
+      .accueil { margin-right: 0; }
+      .compte { min-width: 40px; padding: 0 4px; }
       .texte-bouton { display: none; }
       .inscription { min-width: 0; padding: 0 8px; }
       .inscription mat-icon { margin: 0; }

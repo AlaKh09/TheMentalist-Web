@@ -4,6 +4,7 @@ import com.thementalist.portefeuille.config.RabbitMQConfig;
 import com.thementalist.portefeuille.exception.RequeteInvalideException;
 import com.thementalist.portefeuille.messaging.event.LivraisonEvent;
 import com.thementalist.portefeuille.service.PortefeuilleService;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -25,12 +26,14 @@ public class LivraisonListener {
     private static final Logger log = LoggerFactory.getLogger(LivraisonListener.class);
 
     private final PortefeuilleService portefeuilleService;
+    private final RabbitTemplate rabbit;
     private final double fraisLivraisonDefaut;
 
     public LivraisonListener(
-            PortefeuilleService portefeuilleService,
+            PortefeuilleService portefeuilleService, RabbitTemplate rabbit,
             @Value("${portefeuille.frais-livraison-defaut:5.0}") double fraisLivraisonDefaut
     ) {
+        this.rabbit = rabbit;
         this.portefeuilleService = portefeuilleService;
         this.fraisLivraisonDefaut = fraisLivraisonDefaut;
     }
@@ -51,8 +54,10 @@ public class LivraisonListener {
         try {
             PortefeuilleService.GainResultat resultat =
                     portefeuilleService.crediterGain(event.livreurId(), event.livraisonId(), montant);
-            if (resultat.nouveau()) {
-                portefeuilleService.encaisser(event.livreurId(), event.montantEspeces());
+            if (resultat.nouveau() && portefeuilleService.encaisser(event.livreurId(), event.montantEspeces())
+                    && event.livreurUserId() != null) {
+                rabbit.convertAndSend(RabbitMQConfig.EXCHANGE, "portefeuille.bloque", java.util.Map.of(
+                        "livraisonId", event.livraisonId(), "livreurUserId", event.livreurUserId()));
             }
             if (!resultat.nouveau()) {
                 log.warn("Doublon ignoré : la livraison {} a déjà été créditée", event.livraisonId());

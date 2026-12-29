@@ -48,9 +48,9 @@ public class LivraisonRabbitConfig {
     }
 
     public record LivraisonEvent(Long livraisonId, Long commandeId, Long livreurId, String statut,
-                                 Double fraisLivraison, Double montantEspeces) {
+                                 Double fraisLivraison, Double montantEspeces, Long clientId, Long livreurUserId) {
         public LivraisonEvent(Long livraisonId, Long commandeId, Long livreurId, String statut) {
-            this(livraisonId, commandeId, livreurId, statut, null, null);
+            this(livraisonId, commandeId, livreurId, statut, null, null, null, null);
         }
     }
 

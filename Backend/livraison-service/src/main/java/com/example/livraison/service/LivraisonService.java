@@ -96,7 +96,7 @@ public class LivraisonService {
             );
         }
 
-        verifierCommande(commandeId, authorization);
+        var commande = verifierCommande(commandeId, authorization);
 
         Livreur livreur = (livreurId == null
                 ? livreurRepository.findFirstByDisponibleTrueOrderByIdAsc()
@@ -126,7 +126,7 @@ public class LivraisonService {
 
         Livraison saved = livraisonRepository.save(livraison);
 
-        publishNotification("livraison.assignee", saved);
+        publishNotification("livraison.assignee", saved, null, null, commande);
 
         return saved;
     }
@@ -145,14 +145,15 @@ public class LivraisonService {
             );
         }
 
-        if ("ANNULEE".equals(commandeClient.getDetails(livraison.getCommandeId(), authorization).get("statut"))) {
+        var commande = commandeClient.getDetails(livraison.getCommandeId(), authorization);
+        if ("ANNULEE".equals(commande.get("statut"))) {
             return abandonner(livraison);
         }
         livraison.setStatut(StatutLivraison.EN_COURS);
 
         Livraison saved = livraisonRepository.save(livraison);
 
-        publishNotification("livraison.demarree", saved);
+        publishNotification("livraison.demarree", saved, null, null, commande);
 
         return saved;
     }
@@ -192,7 +193,7 @@ public class LivraisonService {
 
         Double especes = "ESPECES".equals(commande.get("modePaiement"))
                 && commande.get("montantTotal") instanceof Number montant ? montant.doubleValue() : null;
-        publishNotification("livraison.terminee", saved, gain, especesAEncaisser(saved.getCommandeId(), especes));
+        publishNotification("livraison.terminee", saved, gain, especesAEncaisser(saved.getCommandeId(), especes), commande);
 
         return saved;
     }
@@ -270,7 +271,7 @@ public class LivraisonService {
     }
 
     // VERIFY ORDER
-    private void verifierCommande(Long commandeId, String authorization) {
+    private java.util.Map<String, Object> verifierCommande(Long commandeId, String authorization) {
 
         if (authorization == null || authorization.isBlank()) {
             throw new ResponseStatusException(
@@ -280,7 +281,7 @@ public class LivraisonService {
         }
 
         try {
-            commandeClient.getCommande(commandeId, authorization);
+            return commandeClient.getDetails(commandeId, authorization);
 
         } catch (FeignException exception) {
 
@@ -344,7 +345,7 @@ public class LivraisonService {
 
     /** Livreur disponible, non bloqué, avec le moins d'espèces. Sans effet si déjà assignée ou personne. */
     @Transactional
-    public void assignerAutomatiquement(Long commandeId, String cle) {
+    public void assignerAutomatiquement(Long commandeId, String cle, java.util.Map<String, Object> commande) {
         if (portefeuilleClient == null || livraisonRepository.existsByCommandeId(commandeId)) return;
         java.util.Map<Long, java.util.Map<String, Object>> caisses = new java.util.HashMap<>();
         portefeuilleClient.caisses(cle).forEach(c -> caisses.put(((Number) c.get("livreurId")).longValue(), c));
@@ -361,7 +362,7 @@ public class LivraisonService {
                     livraison.setDateAffectation(LocalDateTime.now());
                     livreur.setDisponible(false);
                     livreurRepository.save(livreur);
-                    publishNotification("livraison.assignee", livraisonRepository.save(livraison));
+                    publishNotification("livraison.assignee", livraisonRepository.save(livraison), null, null, commande);
                 });
     }
 
@@ -389,11 +390,8 @@ public class LivraisonService {
     }
 
     // PUBLISH NOTIFICATION
-    private void publishNotification(String routingKey, Livraison livraison) {
-        publishNotification(routingKey, livraison, null, null);
-    }
-
-    private void publishNotification(String routingKey, Livraison livraison, Double frais, Double especes) {
+    private void publishNotification(String routingKey, Livraison livraison, Double frais, Double especes,
+                                     java.util.Map<String, Object> commande) {
 
         var event = new LivraisonEvent(
                 livraison.getId(),
@@ -401,7 +399,9 @@ public class LivraisonService {
                 livraison.getLivreur().getId(),
                 livraison.getStatut().name(),
                 frais,
-                especes
+                especes,
+                commande.get("clientId") instanceof Number id ? id.longValue() : null,
+                livraison.getLivreur().getClientid()
         );
 
         eventPublisher.publishEvent(

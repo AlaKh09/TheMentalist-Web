@@ -1,6 +1,7 @@
 # Run from the folder containing docker-compose.yml
 $ErrorActionPreference = 'Stop'
 $routes = @{
+    'user.notifications.queue'     = @('livraison.assignee','livraison.demarree','livraison.terminee','paiement.accepte','paiement.refuse','commande.annulee','portefeuille.bloque')
     'commande.paiement.queue'       = @('paiement.*')
     'commande.livraison.queue'      = @('livraison.*')
     'restaurant.commande.queue'     = @('commande.creee')
@@ -30,4 +31,4 @@ foreach ($name in $routes.Keys) {
     }
 }
 if ($issues.Count) { throw ($issues -join [Environment]::NewLine) }
-Write-Output 'OK - 10 files durables avec consommateurs et bindings attendus.'
+Write-Output 'OK - 11 files durables avec consommateurs et bindings attendus.'

@@ -1,6 +1,9 @@
 import { AutoRefreshTokenService, UserActivityService, provideKeycloak, withAutoRefreshToken } from 'keycloak-angular';
 
-export const KEYCLOAK_URL = 'http://localhost:8090';
+// En mode mobile, nginx publie le realm Keycloak sur la même origine HTTPS.
+export const KEYCLOAK_URL = window.location.protocol === 'https:' && window.location.port === '4443'
+  ? window.location.origin
+  : 'http://localhost:8090';
 export const KEYCLOAK_REALM = 'foodexpress';
 export const KEYCLOAK_CLIENT = 'foodexpress-client';
 

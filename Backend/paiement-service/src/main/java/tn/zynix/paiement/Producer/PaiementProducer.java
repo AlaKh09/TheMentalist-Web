@@ -25,7 +25,7 @@ public class PaiementProducer {
             case REFUSE -> RabbitMQConfig.ROUTING_KEY_REFUSE;
             default -> throw new IllegalArgumentException("Décision de paiement attendue");
         };
-        envoyer(key, new Decision(paiement.getId(), paiement.getCommandeId(),
+        envoyer(key, new Decision(java.util.UUID.randomUUID().toString(), paiement.getClientId(), paiement.getId(), paiement.getCommandeId(),
                 paiement.getMontant(), paiement.getStatut().name(),
                 paiement.getStatut() == tn.zynix.paiement.Model.StatutPaiement.REFUSE
                         && paiement.getCarteMasquee() != null ? "SIMULATION_REESSAYABLE" : null));
@@ -47,7 +47,7 @@ public class PaiementProducer {
         }
     }
 
-    private record Decision(String paiementId, Long commandeId, double montant, String statut, String motif) {}
+    private record Decision(String eventId, Long clientId, String paiementId, Long commandeId, double montant, String statut, String motif) {}
     private record Remboursement(String event, String paiementId, Long commandeId, Long clientId,
                                  double montant, String motif) {}
 }

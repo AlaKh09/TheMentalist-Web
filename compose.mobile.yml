@@ -1,0 +1,9 @@
+services:
+  frontend:
+    environment:
+      MOBILE_IP: "${MOBILE_IP:?Exécuter mobile.ps1}"
+    ports:
+      - "${MOBILE_IP}:4443:443"
+    volumes:
+      - ./mobile.conf.template:/etc/nginx/templates/mobile.conf.template:ro
+      - ./.mobile:/etc/mobile:ro

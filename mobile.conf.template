@@ -1,0 +1,44 @@
+# Le serveur HTTP habituel continue à servir le PC et la passerelle.
+server {
+    listen 443 ssl;
+    server_name ${MOBILE_IP};
+    if ($host != "${MOBILE_IP}") { return 421; }
+    ssl_certificate /etc/mobile/phone.crt;
+    ssl_certificate_key /etc/mobile/phone.key;
+
+    # Conserver l'issuer de développement attendu par les microservices.
+    # Seules les URL de navigation du navigateur sont adaptées.
+    location ~ ^/(realms/foodexpress/|resources/) {
+        resolver 127.0.0.11 valid=10s;
+        set $kc keycloak:8080;
+        proxy_pass http://$kc;
+        proxy_set_header Host localhost:8090;
+        proxy_set_header Accept-Encoding "";
+        proxy_redirect http://localhost:8090/ https://${MOBILE_IP}:4443/;
+        sub_filter_once off;
+        sub_filter 'http://localhost:8090/' 'https://${MOBILE_IP}:4443/';
+    }
+    location / {
+        proxy_pass http://127.0.0.1:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host $mobile_host;
+        proxy_set_header Origin $mobile_api_origin;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $mobile_connection;
+        proxy_read_timeout 120s;
+    }
+}
+# L'adresse HTTPS exacte du téléphone correspond au frontend local.
+# Les autres origines restent soumises aux contrôles habituels.
+map $http_origin $mobile_api_origin {
+    default $http_origin;
+    "https://${MOBILE_IP}:4443" "http://localhost:4200";
+}
+map $uri $mobile_host {
+    default $http_host;
+    /ws/suivi "localhost:4200";
+}
+map $http_upgrade $mobile_connection {
+    default upgrade;
+    '' close;
+}

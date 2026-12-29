@@ -162,13 +162,15 @@ public class PortefeuilleService {
     /** nouveau = false si la livraison avait déjà été créditée (transaction existante renvoyée). */
     private static final double PLAFOND_ESPECES = 500.0;
 
-    public void encaisser(Long livreurId, Double montant) {
-        if (montant == null || montant <= 0) return;
+    public boolean encaisser(Long livreurId, Double montant) {
+        if (montant == null || montant <= 0) return false;
         Portefeuille p = trouverEntite(livreurId);
         double total = arrondir(p.getEspeces()).add(arrondir(montant)).doubleValue();
         p.setEspeces(total);
-        if (total >= PLAFOND_ESPECES) p.setBloque(true);
+        boolean nouveauBlocage = total >= PLAFOND_ESPECES && !Boolean.TRUE.equals(p.getBloque());
+        if (nouveauBlocage) p.setBloque(true);
         portefeuilleRepository.save(p);
+        return nouveauBlocage;
     }
 
     /** ADMIN : le livreur a versé les espèces, le compte est débloqué. */

@@ -26,7 +26,7 @@ class ConfirmationListenerTests {
         listener.affecter();
         verify(attente, never()).deleteById(13L);
         listener.affecter();
-        verify(service, times(2)).assignerAutomatiquement(13L, "test");
+        verify(service, times(2)).assignerAutomatiquement(13L, "test", Map.of("statut", "CONFIRMEE"));
         verify(attente).deleteById(13L);
     }
 
