@@ -18,7 +18,13 @@
     <section class="carte bloc"><fx-timeline [commande]="c" /></section>
 
     <div class="disposition">
-      <!-- Lignes -->
+      <div class="articles-chat">
+        @if (auth.aUnRole('CLIENT', 'LIVREUR') && (c.statut === 'CONFIRMEE' || c.statut === 'EN_LIVRAISON' || livraison()?.statut === 'EN_COURS')) {
+          @for (orderId of [c.id]; track orderId) {
+            <fx-delivery-map [commande]="orderId" [driver]="auth.estLivreur()"
+              [origin]="restaurant()?.adresse || ''" [address]="c.adresseLivraison" />
+          }
+        }
       <section class="carte bloc">
         <div class="entete-bloc">
           <h2>Articles</h2>
@@ -89,6 +95,11 @@
           </form>
         }
       </section>
+
+        @if (auth.aUnRole('CLIENT', 'LIVREUR') && c.statut !== 'CREEE') {
+          <fx-delivery-chat [commande]="c.id" [client]="auth.estClient()" />
+        }
+      </div>
 
       <aside class="colonne">
         <!-- Livraison -->

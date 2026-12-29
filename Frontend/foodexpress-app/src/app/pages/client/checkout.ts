@@ -23,9 +23,12 @@ import { StatusBadge } from '../../shared/components/status-badge';
 import { LibellePipe } from '../../shared/pipes/libelle.pipe';
 import { PrixPipe } from '../../shared/pipes/prix.pipe';
 
+import { LocationPicker, locationControl } from '../../shared/components/location-picker';
+
 @Component({
   selector: 'fx-checkout',
   imports: [
+    LocationPicker,
     ReactiveFormsModule,
     RouterLink,
     MatStepperModule,
@@ -90,6 +93,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
                 }
               </mat-form-field>
 
+              <fx-location-picker [control]="form.controls.position" label="Point de livraison" />
               <label class="label">Mode de paiement</label>
               <mat-radio-group formControlName="modePaiement" class="modes">
                 @for (m of modes; track m.valeur) {
@@ -195,6 +199,7 @@ export class CheckoutPage {
   protected readonly enLigne = computed(() => this.commande()?.modePaiement === 'EN_LIGNE_SIMULE');
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
+    position: locationControl(),
     adresseLivraison: ['', [Validators.required, Validators.pattern(/\S/)]],
     modePaiement: ['EN_LIGNE_SIMULE' as ModePaiement, Validators.required],
   });
@@ -205,6 +210,7 @@ export class CheckoutPage {
   }
 
   protected choisirAdresse(a: Adresse): void {
+    this.form.controls.position.reset();
     this.form.controls.adresseLivraison.setValue(`${a.rue}, ${a.ville}`);
   }
 
@@ -213,13 +219,15 @@ export class CheckoutPage {
     this.envoi.set(true);
     try {
       const profil = await this.auth.chargerProfil();
-      const { adresseLivraison, modePaiement } = this.form.getRawValue();
+      const { adresseLivraison, modePaiement, position } = this.form.getRawValue();
       const commande = await firstValueFrom(
         this.commandeService.creer({
           // remplacé côté backend par l'id du client connecté
           clientId: profil?.iduser ?? 0,
           restaurantId: this.panier.restaurantId()!,
           adresseLivraison: adresseLivraison.trim(),
+          latitudeLivraison: position!.lat,
+          longitudeLivraison: position!.lng,
           modePaiement,
           lignes: this.panier.lignes(),
         }),

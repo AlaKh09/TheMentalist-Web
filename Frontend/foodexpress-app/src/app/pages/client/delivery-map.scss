@@ -1,0 +1,31 @@
+:host { display:block; min-width:0; margin-bottom:1.25rem; }
+.tracking { padding:1.25rem; }
+header, h2, button, .metrics, .actions { display:flex; align-items:center; gap:.55rem; }
+header { justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; }
+h2 { font-size:1.08rem; margin:0; }
+h2 mat-icon, .pins mat-icon { color:var(--fx-rouge-clair); }
+.status { font-size:.75rem; font-weight:600; background:#292929; border-radius:2rem; padding:.3rem .7rem; }
+.live { color:#74eeae; background:#103827; }
+.demo { color:#ffd291; background:#492703; }
+.frame { position:relative; isolation:isolate; }
+.map { height:clamp(260px,38vh,400px); border-radius:12px; background:#24262b; z-index:0; }
+:host ::ng-deep .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) saturate(.48) brightness(1.25); }
+button { background:transparent; font:inherit; font-size:.86rem; color:inherit; border:1px solid #555; padding:.55rem .9rem; border-radius:2rem; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--fx-rouge-clair); background:#360f17; }
+button:disabled { opacity:.48; cursor:default; }
+.primary { background:var(--fx-rouge); border-color:var(--fx-rouge); }
+.center { position:absolute; top:12px; right:12px; background:#161618; padding:.45rem; border-radius:10px; }
+p, small { color:var(--fx-texte-2); font-size:.8rem; line-height:1.5; margin:.8rem 0 0; }
+small, strong, b { display:block; }
+p[role=status] { color:#ffc882; }
+.metrics { justify-content:space-between; flex-wrap:wrap; }
+strong { font-size:1.1rem; font-variant-numeric:tabular-nums; }
+.pins { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; margin-top:1rem; }
+.pins > div { display:flex; align-items:center; gap:.5rem; border-radius:12px; text-align:left; min-width:0; overflow-wrap:anywhere; color:var(--fx-texte-2); }
+b { color:white; }
+.actions { flex-wrap:wrap; margin-top:1rem; }
+@media(max-width:550px) {
+  .tracking { padding:.85rem; }
+  .pins { grid-template-columns:1fr; }
+  .actions button { width:100%; justify-content:center; }
+}

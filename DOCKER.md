@@ -67,6 +67,40 @@ docker compose logs -f                       # tout
 
 Un service en erreur redémarre automatiquement (`restart: on-failure`).
 
+## Supervision de Livraison
+
+Avec Docker Compose, ouvrir [FoodExpress · Livraison](http://localhost:3000/d/foodexpress-livraison/foodexpress-c2b7-livraison) en lecture seule. [Prometheus](http://localhost:9090/targets) doit afficher une seule cible, `livraison`, avec l'état UP. Les deux interfaces sont publiées sur la boucle locale. Aucun compte Grafana n'est nécessaire pour consulter le tableau de bord.
+
+Sur un autre PC, lancer `docker compose up -d --build` depuis la racine. Le conteneur `monitoring-init` initialise deux mots de passe dans des volumes locaux séparés, puis s'arrête avec le code 0. Prometheus lit les métriques toutes les 10 secondes sur le réseau Compose avec un compte réservé à cette tâche. Les données sont conservées sept jours. Sans configuration du fichier de mot de passe, le service refuse l'accès aux métriques. Les API métier restent protégées par Keycloak.
+
+Pour la démonstration, ouvrir le tableau de bord puis utiliser Swagger via le port 8096. Avec un compte livreur, appeler plusieurs fois `GET /api/livreurs/me`. Refaire un appel sans jeton pour voir les erreurs 4xx. Attendre deux collectes pour les débits et les latences. Les graphiques HTTP excluent Actuator et Swagger UI et incluent les rejets de sécurité sans route identifiée. Les temps de réponse restent vides sans trafic.
+
+Les compteurs métier sont recalculés depuis PostgreSQL toutes les 15 secondes. Les livraisons terminées représentent le total en base. Les livreurs occupés ont au moins une livraison ASSIGNEE ou EN_COURS. Les livreurs disponibles ont le drapeau disponible. Les valeurs métier sont masquées si la collecte échoue ou si le dernier calcul date de plus de 50 secondes.
+
+## Vérifier RabbitMQ sur un autre PC
+
+Utiliser une copie contenant ces modifications, y compris les nouveaux fichiers Java et `check-rabbitmq.ps1`. À la racine du dépôt dans PowerShell, lancer
+
+```powershell
+docker compose up -d --build --wait --wait-timeout 600
+.\check-rabbitmq.ps1
+```
+
+Dans [Queues and Streams](http://localhost:15673/#/queues), utiliser le compte local `guest` / `guest`. Chaque PC a son propre broker. Compose fixe l'image de gestion RabbitMQ 3.13.7 par son empreinte. Les services déclarent les files durables et les liaisons au démarrage. Le script vérifie les 10 files, leurs consommateurs et les liaisons de `foodexpress.events`. Un compteur **Ready** à zéro est normal après traitement. Regarder **Message rates** pendant le test.
+
+Les ports hôte 5673 et 15673 évitent les conflits avec RabbitMQ installé sur Windows (5672 et 15672). Les conteneurs utilisent toujours rabbitmq:5672. Pour changer les ports hôte, définir RABBITMQ_HOST_PORT et RABBITMQ_MANAGEMENT_PORT dans le fichier .env local. Ne pas copier ce fichier sur un autre PC, car il peut référencer un volume local. Pour suspendre et reprendre en gardant le même broker, utiliser `docker compose stop` et `docker compose start`.
+
+| Action de test | Effet attendu |
+|---|---|
+| Valider un compte livreur | `utilisateur.valide` crée le portefeuille avec l'identifiant de la fiche livreur. En cas d'échec de création de la fiche, relancer la synchronisation du livreur. |
+| Modifier un produit ou un restaurant | Commande journalise `produit.updated` ou `restaurant.updated`. |
+| Passer une commande | Restaurant compte les quantités sur `commande.creee` une fois par commande, sans toucher au stock. Il s'agit des quantités commandées, annulations comprises. |
+| Confirmer la commande | Livraison reçoit `commande.confirmee` et conserve la demande dans PostgreSQL tant qu'aucun livreur associé à un compte et disponible ne peut la prendre. Réessai toutes les cinq secondes. |
+| Démarrer et terminer | `livraison.demarree` et `livraison.terminee` transmettent les changements de statut à Commande. Portefeuille traite la fin de livraison. |
+| Annuler une commande payée en ligne | Paiement reçoit `commande.annulee`, rembourse le paiement accepté sans compensation existante et publie `paiement.rembourse`. Portefeuille journalise le remboursement sans créditer le livreur. |
+
+Pour voir les journaux, lancer `docker compose logs -f commande-service livraison-service paiement-service portefeuille-service`.
+
 ## Comptes de test
 
 Keycloak (realm `foodexpress`), mot de passe **`1234`** pour tous :
@@ -89,7 +123,7 @@ curl -X POST http://localhost:8090/realms/foodexpress/protocol/openid-connect/to
   -d username=client1 -d password=1234
 ```
 
-Autres accès : RabbitMQ http://localhost:15672 (guest / guest).
+Autres accès : RabbitMQ http://localhost:15673 (guest / guest).
 
 ## Inscription et validation des comptes
 
@@ -149,7 +183,7 @@ Les profils existants gardent `NULL` (aucune demande).
 | livraison-service       | 8085      |                                               |
 | portefeuille-service    | 8086      |                                               |
 | keycloak                | 8090      | admin / admin                                 |
-| rabbitmq                | 5672, 15672 | guest / guest                               |
+| rabbitmq                | 5673, 15673 | guest / guest                               |
 | mysql                   | 3306      | root / (vide) — restaurant_db, user_db        |
 | sqlserver               | 1434      | sa / FoodExpress@2026 — commande_db           |
 | postgres-livraison      | 5433      | postgres / 0000 — livraison_db                |

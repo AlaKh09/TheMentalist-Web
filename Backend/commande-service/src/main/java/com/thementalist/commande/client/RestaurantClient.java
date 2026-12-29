@@ -18,6 +18,9 @@ public interface RestaurantClient {
                @org.springframework.web.bind.annotation.RequestHeader("X-Cle-Interne") String cle,
                @org.springframework.web.bind.annotation.RequestBody List<java.util.Map<String, Object>> lignes);
 
+    @GetMapping("/restaurants/{id}")
+    RestaurantDto trouverRestaurant(@PathVariable("id") Long id);
+
     @GetMapping("/restaurants/mes-restaurants")
     List<RestaurantDto> mesRestaurants();
 }

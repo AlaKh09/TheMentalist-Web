@@ -130,12 +130,15 @@ services:
   # ======================= Infrastructure =======================
 
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:3-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
     container_name: rabbitmq
+    hostname: ${RABBITMQ_NODE_HOST:-rabbitmq}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     restart: unless-stopped
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:${RABBITMQ_HOST_PORT:-5673}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -226,6 +229,8 @@ services:
     ports:
       - "8081:8081"
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       mysql:
         condition: service_healthy
       eureka-server:
@@ -280,8 +285,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/restaurant_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ""
-      # utilisateur.service.url (lu par client/UtilisateurClient)
-      UTILISATEUR_SERVICE_URL: http://user-service:8081
 
   commande-service:
     build: ./Backend/commande-service
@@ -343,13 +346,87 @@ services:
       # Spring Boot 3.2 : spring.data.mongodb.* (et non spring.mongodb.*)
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/paiement_db
 
+  # Supervision locale du seul service Livraison.
+  monitoring-init:
+    image: busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    volumes:
+      - livraison_scrape:/scrape
+      - livraison_grafana_secret:/admin
+    command:
+      - sh
+      - -ec
+      - |
+        for dir in /scrape /admin; do
+          if [ ! -s "$$dir/password" ]; then
+            head -c 36 /dev/urandom | base64 > "$$dir/tmp"
+            chmod 444 "$$dir/tmp"
+            mv "$$dir/tmp" "$$dir/password"
+          fi
+        done
+
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    restart: unless-stopped
+    depends_on:
+      monitoring-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - livraison_scrape:/run/scrape:ro
+      - livraison_prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/admin/password
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/foodexpress/livraison.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - livraison_grafana_data:/var/lib/grafana
+      - livraison_grafana_secret:/run/admin:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards:/etc/foodexpress:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   livraison-service:
     build: ./Backend/livraison-service
     container_name: livraison-service
+    volumes:
+      - livraison_scrape:/run/scrape:ro
     restart: on-failure
     ports:
       - "8085:8085"
     depends_on:
+      monitoring-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
       postgres-livraison:
         condition: service_healthy
       eureka-server:
@@ -363,12 +440,10 @@ services:
     environment:
       <<: *spring-common
       EUREKA_INSTANCE_HOSTNAME: livraison-service
+      LIVRAISON_MONITORING_PASSWORDFILE: /run/scrape/password
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-livraison:5432/livraison_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: "0000"
-      FOODEXPRESS_COMMANDE_URL: http://commande-service:8083
-      FOODEXPRESS_PORTEFEUILLE_URL: http://portefeuille-service:8086
-      FOODEXPRESS_USER_URL: http://user-service:8081
 
   portefeuille-service:
     build: ./Backend/portefeuille-service
@@ -416,6 +491,13 @@ services:
       start_period: 10s
 
 volumes:
+  livraison_scrape:
+  livraison_grafana_secret:
+  livraison_prometheus_data:
+  livraison_grafana_data:
+  rabbitmq_data:
+    name: ${RABBITMQ_DATA_VOLUME:-${COMPOSE_PROJECT_NAME}_rabbitmq_data}
+    external: ${RABBITMQ_EXTERNAL_VOLUME:-false}
   keycloak_data:
   mysql_data:
   postgres_livraison_data:

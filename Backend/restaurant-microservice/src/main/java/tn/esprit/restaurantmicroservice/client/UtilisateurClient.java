@@ -1,35 +1,17 @@
 package tn.esprit.restaurantmicroservice.client;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import tn.esprit.restaurantmicroservice.dto.UtilisateurResponse;
 
-@Component
-public class UtilisateurClient {
+@FeignClient(name = "user-service")
+public interface UtilisateurClient {
+    // FeignConfig transmet le jeton de la requête courante.
+    @GetMapping("/api/User/me")
+    UtilisateurResponse me();
 
-    private final RestClient restClient;
-
-    public UtilisateurClient(
-            RestClient.Builder builder,
-            @Value("${utilisateur.service.url}") String userServiceUrl
-    ) {
-        this.restClient = builder
-                .baseUrl(userServiceUrl)
-                .build();
-    }
-
-    public UtilisateurResponse getUtilisateurConnecte(Jwt jwt) {
-
-        return restClient.get()
-                .uri("/api/User/me")
-                .header(
-                        HttpHeaders.AUTHORIZATION,
-                        "Bearer " + jwt.getTokenValue()
-                )
-                .retrieve()
-                .body(UtilisateurResponse.class);
+    default UtilisateurResponse getUtilisateurConnecte(Jwt jwt) {
+        return me();
     }
 }

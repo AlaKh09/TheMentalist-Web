@@ -33,6 +33,12 @@ public class Commande {
     @Column(nullable = false)
     private String adresseLivraison;
 
+    // Instantané du trajet. Les anciennes commandes peuvent ne pas avoir de coordonnées.
+    private Double latitudeLivraison;
+    private Double longitudeLivraison;
+    private Double latitudeRestaurant;
+    private Double longitudeRestaurant;
+
     @Column(nullable = false)
     private Double montantTotal;
 

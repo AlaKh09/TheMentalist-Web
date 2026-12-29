@@ -35,6 +35,7 @@ public class DemandeCompteService {
     private final UserRepository ur;
     private final KeycloakAdminClient keycloak;
     private final LivraisonClient livraison;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     /**
      * Retourner les demandes en attente.
@@ -147,6 +148,7 @@ public class DemandeCompteService {
             }
         }
 
+        events.publishEvent(new ValidationPublisher.Validation(enregistre.getIduser(), demande.name(), livreurId));
         return new ValidationDemandeResponse(
                 UserResponse.from(enregistre),
                 livreurId,
@@ -182,9 +184,11 @@ public class DemandeCompteService {
                     jetonAdmin
             );
 
-            return fiche != null && fiche.get("id") instanceof Number n
+            Long ficheId = fiche != null && fiche.get("id") instanceof Number n
                     ? n.longValue()
                     : null;
+            if (ficheId != null) events.publishEvent(new ValidationPublisher.Validation(u.getIduser(), "LIVREUR", ficheId));
+            return ficheId;
 
         } catch (RestClientException | IllegalStateException e) {
             throw new ResponseStatusException(

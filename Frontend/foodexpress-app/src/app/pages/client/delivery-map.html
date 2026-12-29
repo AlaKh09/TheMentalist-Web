@@ -1,0 +1,52 @@
+<section class="carte tracking" aria-label="Suivi de livraison">
+  <header>
+    <h2><mat-icon>route</mat-icon> Trajet de livraison</h2>
+    <span class="status" [class.live]="trip() && !trip()?.simulation" [class.demo]="trip()?.simulation">
+      {{ trip()?.simulation ? 'Simulation' : trip() ? 'GPS' : mode() === 'gps' ? 'Localisation…' : 'En attente' }}
+    </span>
+  </header>
+  <div class="frame">
+    <div #canvas class="map" aria-label="Carte interactive de livraison"></div>
+    <button class="center" aria-label="Recentrer le trajet" title="Recentrer" (click)="fit()"><mat-icon>center_focus_strong</mat-icon></button>
+  </div>
+  @if (offline()) { <p role="status">Fond de carte indisponible. Vérifiez la connexion internet.</p> }
+  @if (trip(); as t) {
+    <div class="metrics">
+      @if (km()) { <div><small>{{ t.route.length ? 'Distance restante' : 'À vol d’oiseau' }}</small><strong>{{ km() }}</strong></div> }
+      @if (eta()) { <div><small>Durée estimée</small><strong>{{ eta() }}</strong></div> }
+      <div><small>Dernière position</small><strong>{{ stamp() }}</strong></div>
+    </div>
+    @if (t.simulation) { <p>Trajet de démonstration accéléré · position fictive</p> }
+  } @else if (!driver()) {
+    <p>La position s’affichera dès que votre livreur activera le partage.</p>
+  }
+  @if (driver() && ready()) {
+    @if (!mode() && !trip()) {
+      <div class="pins">
+        <div><mat-icon>storefront</mat-icon><span><b>Restaurant</b>{{ origin() }}</span></div>
+        <div><mat-icon>home</mat-icon><span><b>Client</b>{{ address() }}</span></div>
+      </div>
+      @if (!restaurant() || !destination()) { <p>Coordonnées manquantes pour cette ancienne commande.</p> }
+      <p>Votre position reste privée tant que vous ne lancez pas le partage GPS.</p>
+      <div class="actions">
+        <button class="primary" [disabled]="busy() || !destination() || !restaurant()" (click)="gps()">
+          <mat-icon>my_location</mat-icon>Partager mon GPS
+        </button>
+        <button [disabled]="busy() || !restaurant() || !destination()" (click)="simulate()">
+          <mat-icon>play_arrow</mat-icon>{{ busy() ? 'Calcul…' : 'Simuler ce trajet' }}
+        </button>
+      </div>
+      <small>Le GPS partage votre position avec le client. La simulation envoie les deux repères à OSRM.</small>
+    } @else {
+      <div class="actions">
+        <button (click)="stop()"><mat-icon>stop_circle</mat-icon>Arrêter le partage</button>
+        @if (mode() === 'gps' && trip()) {
+          <button [disabled]="busy()" (click)="routeGps()"><mat-icon>directions</mat-icon>Itinéraire OSRM</button>
+        }
+      </div>
+      @if (mode() === 'gps') { <small>Le calcul d’itinéraire transmet votre position et la destination à OSRM.</small> }
+    }
+  }
+  @if (issue()) { <p role="status">{{ issue() }}</p> }
+  @if (trip()?.route?.length) { <small>Itinéraire · OSRM</small> }
+</section>

@@ -12,6 +12,8 @@ public record CommandeRequest(
         @NotNull Long clientId,
         @NotNull Long restaurantId,
         @NotBlank String adresseLivraison,
+        @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-85") @jakarta.validation.constraints.DecimalMax("85") Double latitudeLivraison,
+        @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-180") @jakarta.validation.constraints.DecimalMax("180") Double longitudeLivraison,
         @NotNull ModePaiement modePaiement,
         @NotEmpty List<@Valid LigneRequest> lignes
 ) {

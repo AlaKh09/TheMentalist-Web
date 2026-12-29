@@ -16,7 +16,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Toutes les 10 s : assigne les commandes sans livreur et envoie les mails de fin de commande. */
+/** Envoie les mails de fin de commande toutes les 10 s. */
 @Configuration
 @EnableScheduling
 public class TachesAutomatiques {
@@ -43,18 +43,6 @@ public class TachesAutomatiques {
         this.livraisons = livraisons;
         this.contacts = contacts;
         this.mail = mail;
-    }
-
-    @Scheduled(fixedDelay = 10000, initialDelay = 30000)
-    public void assigner() {
-        for (Commande c : commandes.findAll()) {
-            if (c.getStatut() != StatutCommande.CONFIRMEE) continue;
-            try {
-                livraisons.assigner(c.getId(), cle);
-            } catch (Exception e) {
-                LOG.warn("Assignation automatique impossible (commande {}) : {}", c.getId(), e.getMessage());
-            }
-        }
     }
 
     @Scheduled(fixedDelay = 10000, initialDelay = 20000)

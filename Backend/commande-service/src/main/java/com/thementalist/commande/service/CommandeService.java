@@ -76,6 +76,11 @@ public class CommandeService {
         commande.setClientId(clientId);
         commande.setRestaurantId(request.restaurantId());
         commande.setAdresseLivraison(request.adresseLivraison());
+        var lieu = produitVerifier.lieuRetrait(request.restaurantId());
+        commande.setLatitudeRestaurant(lieu.latitude());
+        commande.setLongitudeRestaurant(lieu.longitude());
+        commande.setLatitudeLivraison(request.latitudeLivraison());
+        commande.setLongitudeLivraison(request.longitudeLivraison());
         commande.setModePaiement(request.modePaiement());
         commande.setStatut(StatutCommande.CREEE);
         commande.setDateCreation(LocalDateTime.now());

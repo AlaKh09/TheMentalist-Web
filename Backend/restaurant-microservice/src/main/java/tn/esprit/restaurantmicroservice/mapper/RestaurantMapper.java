@@ -75,6 +75,8 @@ public final class RestaurantMapper {
                 partenaireId
         );
 
+        restaurant.setLatitude(request.latitude());
+        restaurant.setLongitude(request.longitude());
         if (request.produits() != null) {
             for (ProduitRequest pReq : request.produits()) {
                 restaurant.addProduit(toEntity(pReq));
@@ -101,6 +103,8 @@ public final class RestaurantMapper {
                 restaurant.getNom(),
                 restaurant.getEmail(),
                 restaurant.getAdresse(),
+                restaurant.getLatitude(),
+                restaurant.getLongitude(),
                 restaurant.getTelephone(),
                 restaurant.getStatut(),
                 restaurant.getDescription(),

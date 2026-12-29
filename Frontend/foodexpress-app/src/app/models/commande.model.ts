@@ -41,6 +41,8 @@ export interface CommandeRequest {
   clientId: number;
   restaurantId: number;
   adresseLivraison: string;
+  latitudeLivraison: number;
+  longitudeLivraison: number;
   modePaiement: ModePaiement;
   lignes: LigneRequest[];
 }

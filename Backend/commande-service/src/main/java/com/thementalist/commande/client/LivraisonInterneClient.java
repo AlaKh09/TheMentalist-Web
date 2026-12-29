@@ -10,7 +10,4 @@ public interface LivraisonInterneClient {
 
     @GetMapping("/interne/livraisons/{id}/livreur")
     java.util.Map<String, Object> livreur(@PathVariable("id") Long commandeId, @RequestHeader("X-Cle-Interne") String cle);
-
-    @PostMapping("/interne/livraisons/{id}/auto")
-    void assigner(@PathVariable("id") Long commandeId, @RequestHeader("X-Cle-Interne") String cle);
 }

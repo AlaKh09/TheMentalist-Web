@@ -1,3 +1,4 @@
+import { LocationPicker, locationControl } from '../../shared/components/location-picker';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -21,7 +22,7 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
 /** Création / modification d'un restaurant (RestaurantRequest) */
 @Component({
   selector: 'fx-restaurant-form',
-  imports: [ReactiveFormsModule, TextFieldModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, LibellePipe],
+  imports: [LocationPicker, ReactiveFormsModule, TextFieldModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, LibellePipe],
   template: `
     <h2 mat-dialog-title>{{ restaurant ? 'Modifier le restaurant' : 'Nouveau restaurant' }}</h2>
     <mat-dialog-content>
@@ -49,6 +50,7 @@ const STATUTS: StatutRestaurant[] = ['EN_ATTENTE_VALIDATION', 'OUVERT', 'FERME']
           <input matInput formControlName="adresse" />
           <mat-error>L'adresse est obligatoire</mat-error>
         </mat-form-field>
+        <fx-location-picker [control]="form.controls.position" label="Emplacement du restaurant" />
         <mat-form-field appearance="outline">
           <mat-label>Description</mat-label>
           <textarea matInput formControlName="description" rows="3"></textarea>
@@ -121,6 +123,7 @@ export class RestaurantFormDialog {
     nom: [this.restaurant?.nom ?? '', [Validators.required, Validators.maxLength(100)]],
     email: [this.restaurant?.email ?? '', [Validators.required, Validators.email]],
     telephone: [this.restaurant?.telephone ?? '', [Validators.required, Validators.pattern(/^[259]\d{7}$/)]],
+    position: locationControl(this.restaurant?.latitude, this.restaurant?.longitude),
     adresse: [this.restaurant?.adresse ?? '', Validators.required],
     description: [this.restaurant?.description ?? ''],
     partenaireId: [this.restaurant?.partenaireId ?? null, this.data.admin ? Validators.required : []],
@@ -138,6 +141,8 @@ export class RestaurantFormDialog {
       email: v.email!,
       telephone: v.telephone!,
       adresse: v.adresse!,
+      latitude: v.position!.lat,
+      longitude: v.position!.lng,
       description: v.description || null,
       // Ignorés par le backend pour un restaurateur
       partenaireId: this.data.admin ? Number(v.partenaireId) : (this.restaurant?.partenaireId ?? null),

@@ -1,0 +1,32 @@
+@if (discussion(); as d) {
+  <section class="carte chat" aria-label="Discussion de livraison">
+    <header>
+      <mat-icon>chat_bubble_outline</mat-icon>
+      <h2>{{ client() ? 'Votre livreur' : 'Votre client' }}</h2>
+      <small>{{ d.ouverte ? 'Discussion privée' : 'Terminée' }}</small>
+    </header>
+    <div #fil class="fil" role="log" aria-live="polite" (scroll)="enBas() && nouveaux.set(0)">
+      @for (m of d.messages; track m.id) {
+        <div class="bulle" [class.moi]="m.moi">
+          <span>{{ m.texte }}</span>
+          <time [attr.datetime]="m.dateEnvoi">{{ m.dateEnvoi | date:'HH:mm' }}</time>
+        </div>
+      } @empty {
+        <p>{{ d.ouverte ? 'Un détail à préciser pour la livraison ?' : 'Aucun message pour cette livraison.' }}</p>
+      }
+    </div>
+    @if (nouveaux()) {
+      <button class="nouveaux" (click)="defiler()">↓ Nouveaux messages ({{ nouveaux() }})</button>
+    }
+    @if (d.ouverte) {
+      <form (submit)="$event.preventDefault(); envoyer()">
+        <input aria-label="Message" placeholder="Écrire un message…" maxlength="1000" autocomplete="off"
+          [readOnly]="envoi()" [value]="brouillon()" (input)="brouillon.set($any($event.target).value)" />
+        <button aria-label="Envoyer" [disabled]="envoi() || !brouillon().trim()"><mat-icon>send</mat-icon></button>
+      </form>
+    } @else {
+      <p>La discussion est en lecture seule.</p>
+    }
+  </section>
+}
+@if (erreur()) { <p role="status">{{ erreur() }}</p> }

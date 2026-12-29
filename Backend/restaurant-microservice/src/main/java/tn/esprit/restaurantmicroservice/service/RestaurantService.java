@@ -146,6 +146,8 @@ public class RestaurantService {
         restaurant.setNom(request.nom());
         restaurant.setEmail(request.email());
         restaurant.setAdresse(request.adresse());
+        restaurant.setLatitude(request.latitude());
+        restaurant.setLongitude(request.longitude());
         restaurant.setTelephone(request.telephone());
         restaurant.setDescription(request.description());
 

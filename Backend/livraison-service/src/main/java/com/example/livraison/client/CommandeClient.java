@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "commande-service", url = "${foodexpress.commande.url}")
+@FeignClient(name = "commande-service")
 public interface CommandeClient {
 
     @GetMapping("/api/commandes/{id}")
@@ -19,4 +19,10 @@ public interface CommandeClient {
     ResponseEntity<Void> getCommande(
             @PathVariable("id") Long id,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization);
+
+    @GetMapping("/interne/commandes/{id}")
+    java.util.Map<String,Object> commande(@PathVariable("id") Long id, @RequestHeader("X-Cle-Interne") String cle);
+
+    @GetMapping("/interne/commandes/{id}/trajet")
+    InterneClients.TrajetCommande trajet(@PathVariable("id") Long id, @RequestHeader("X-Cle-Interne") String cle);
 }

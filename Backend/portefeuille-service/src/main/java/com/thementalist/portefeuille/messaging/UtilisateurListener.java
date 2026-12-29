@@ -14,7 +14,7 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 /**
- * utilisateur.inscrit -> si role = LIVREUR (sans tenir compte de la casse), crée son portefeuille.
+ * utilisateur.valide -> si role = LIVREUR (sans tenir compte de la casse), crée son portefeuille.
  * Autre rôle : ignoré. Message invalide, inconnu ou doublon : WARN et message ignoré.
  */
 @Component
@@ -32,7 +32,7 @@ public class UtilisateurListener {
     public void recevoir(@Payload UtilisateurEvent event,
                          @Header(AmqpHeaders.RECEIVED_ROUTING_KEY) String routingKey) {
         log.info("Message reçu [{}] : {}", routingKey, event);
-        if (!RabbitMQConfig.RK_UTILISATEUR_INSCRIT.equals(routingKey)) {
+        if (!RabbitMQConfig.RK_UTILISATEUR_VALIDE.equals(routingKey)) {
             log.warn("Routing key inconnue [{}] : message ignoré", routingKey);
             return;
         }
@@ -44,14 +44,24 @@ public class UtilisateurListener {
             log.info("Utilisateur {} de rôle {} : pas de portefeuille", event.utilisateurId(), event.role());
             return;
         }
+        if (event.livreurId() == null || event.livreurId() <= 0) return;
         try {
-            if (portefeuilleService.creerSiAbsent(event.utilisateurId())) {
-                log.info("Portefeuille créé pour le livreur {}", event.utilisateurId());
+            if (portefeuilleService.creerSiAbsent(event.livreurId())) {
+                log.info("Portefeuille créé pour le livreur {}", event.livreurId());
             } else {
-                log.warn("Doublon ignoré : le livreur {} a déjà un portefeuille", event.utilisateurId());
+                log.warn("Doublon ignoré : le livreur {} a déjà un portefeuille", event.livreurId());
             }
         } catch (DataIntegrityViolationException exception) {
-            log.warn("Doublon ignoré : le livreur {} a déjà un portefeuille", event.utilisateurId());
+            log.warn("Doublon ignoré : le livreur {} a déjà un portefeuille", event.livreurId());
         }
+    }
+
+    // Le remboursement appartient au client. Aucun mouvement sur la caisse du livreur.
+    @RabbitListener(bindings = @org.springframework.amqp.rabbit.annotation.QueueBinding(
+            value = @org.springframework.amqp.rabbit.annotation.Queue(value = "portefeuille.rembourse.queue", durable = "true"),
+            exchange = @org.springframework.amqp.rabbit.annotation.Exchange(value = "foodexpress.events", type = "topic"),
+            key = "paiement.rembourse"))
+    public void journaliserRemboursement(@Payload java.util.Map<String, Object> event) {
+        log.info("Remboursement reçu pour la commande {} (paiement {})", event.get("commandeId"), event.get("paiementId"));
     }
 }

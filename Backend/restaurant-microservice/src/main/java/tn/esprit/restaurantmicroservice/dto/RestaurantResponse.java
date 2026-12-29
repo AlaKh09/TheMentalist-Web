@@ -20,6 +20,8 @@ public record RestaurantResponse(
 
         @Schema(example = "Avenue Habib Bourguiba, Tunis")
         String adresse,
+        Double latitude,
+        Double longitude,
 
         @Schema(example = "+21671000000")
         String telephone,

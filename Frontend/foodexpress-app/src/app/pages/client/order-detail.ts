@@ -1,3 +1,5 @@
+import { DeliveryMap } from './delivery-map';
+import { DeliveryChat } from './delivery-chat';
 import { AideService } from '../../services/aide.service';
 import { HttpClient } from '@angular/common/http';
 import { silencieux } from '../../core/interceptors/http-context';
@@ -45,6 +47,8 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
 @Component({
   selector: 'fx-order-detail',
   imports: [
+    DeliveryMap,
+    DeliveryChat,
     RouterLink,
     DatePipe,
     ReactiveFormsModule,

@@ -30,6 +30,19 @@ public class ProduitVerifier {
     @Value("${foodexpress.cle-interne:fx-interne-dev}")
     private String cleInterne;
 
+    public com.thementalist.commande.client.RestaurantDto lieuRetrait(Long id) {
+        try {
+            var restaurant = restaurantClient.trouverRestaurant(id);
+            if (restaurant == null || restaurant.latitude() == null || restaurant.longitude() == null)
+                throw new CommandeInvalideException("Le restaurant doit renseigner sa position avant la commande.");
+            return restaurant;
+        } catch (FeignException.NotFound e) {
+            throw new CommandeInvalideException("Restaurant introuvable");
+        } catch (FeignException e) {
+            throw new ServiceIndisponibleException("Le service restaurant est indisponible");
+        }
+    }
+
     public void reserverStock(java.util.List<LigneCommande> lignes) {
         if (!verifierProduits) return;
         try {

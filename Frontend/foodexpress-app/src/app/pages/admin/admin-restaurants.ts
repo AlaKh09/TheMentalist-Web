@@ -124,6 +124,8 @@ export class AdminRestaurantsPage {
             nom: r.nom,
             email: r.email,
             adresse: r.adresse,
+            latitude: r.latitude,
+            longitude: r.longitude,
             telephone: r.telephone,
             description: r.description,
             partenaireId: r.partenaireId,

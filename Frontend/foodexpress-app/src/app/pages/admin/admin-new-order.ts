@@ -16,9 +16,11 @@ import { UserService } from '../../services/user.service';
 import { PrixPipe } from '../../shared/pipes/prix.pipe';
 
 /** ADMIN : créer une commande pour un client (le clientId du body est pris en compte pour un ADMIN) */
+import { LocationPicker, locationControl } from '../../shared/components/location-picker';
+
 @Component({
   selector: 'fx-admin-new-order',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PrixPipe],
+  imports: [LocationPicker, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PrixPipe],
   template: `
     <div class="page">
       <div class="page-titre">
@@ -54,6 +56,7 @@ import { PrixPipe } from '../../shared/pipes/prix.pipe';
             <input matInput formControlName="adresseLivraison" />
             <mat-error>L'adresse est obligatoire</mat-error>
           </mat-form-field>
+          <fx-location-picker [control]="form.controls.position" label="Point de livraison" />
           <mat-form-field appearance="outline" class="pleine-largeur">
             <mat-label>Mode de paiement</mat-label>
             <mat-select formControlName="modePaiement">
@@ -140,6 +143,7 @@ export class AdminNewOrderPage {
   protected readonly form = inject(FormBuilder).group({
     clientId: [null as number | null, Validators.required],
     restaurantId: [null as number | null, Validators.required],
+    position: locationControl(),
     adresseLivraison: ['', Validators.required],
     modePaiement: ['ESPECES' as ModePaiement, Validators.required],
   });
@@ -165,6 +169,8 @@ export class AdminNewOrderPage {
         clientId: v.clientId!,
         restaurantId: v.restaurantId!,
         adresseLivraison: v.adresseLivraison!,
+        latitudeLivraison: v.position!.lat,
+        longitudeLivraison: v.position!.lng,
         modePaiement: v.modePaiement!,
         lignes: this.lignes(),
       })

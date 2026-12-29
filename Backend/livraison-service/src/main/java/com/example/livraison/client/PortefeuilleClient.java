@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "portefeuille-service", url = "${foodexpress.portefeuille.url:http://localhost:8086}")
+@FeignClient(name = "portefeuille-service")
 public interface PortefeuilleClient {
     @GetMapping("/interne/caisses")
     java.util.List<java.util.Map<String, Object>> caisses(@RequestHeader("X-Cle-Interne") String cle);

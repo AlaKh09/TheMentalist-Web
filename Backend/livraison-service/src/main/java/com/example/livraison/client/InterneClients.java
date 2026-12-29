@@ -1,7 +1,6 @@
 package com.example.livraison.client;
 
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 import org.springframework.beans.factory.annotation.Value;
 import java.util.Map;
 
@@ -10,21 +9,26 @@ import java.util.Map;
 public class InterneClients {
     @Value("${foodexpress.cle-interne:fx-interne-dev}")
     private String cle;
-    @Value("${foodexpress.user.url:http://localhost:8081}")
-    private String userUrl;
-    @Value("${foodexpress.commande.url:http://localhost:8083}")
-    private String commandeUrl;
+    private final CommandeClient commandes;
+    private final UserClient utilisateurs;
+
+    public InterneClients(CommandeClient commandes, UserClient utilisateurs) {
+        this.commandes = commandes;
+        this.utilisateurs = utilisateurs;
+    }
 
     public Map<String, Object> contact(Long userId) {
-        return lire(userUrl + "/interne/contact/" + userId);
+        return utilisateurs.contact(userId, cle);
+    }
+
+    public record TrajetCommande(Long clientId, Double latitudeRestaurant, Double longitudeRestaurant,
+                                 Double latitudeLivraison, Double longitudeLivraison) {}
+
+    public TrajetCommande trajet(Long commandeId) {
+        return commandes.trajet(commandeId, cle);
     }
 
     public Map<String, Object> commande(Long commandeId) {
-        return lire(commandeUrl + "/interne/commandes/" + commandeId);
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> lire(String url) {
-        return RestClient.create().get().uri(url).header("X-Cle-Interne", cle).retrieve().body(Map.class);
+        return commandes.commande(commandeId, cle);
     }
 }

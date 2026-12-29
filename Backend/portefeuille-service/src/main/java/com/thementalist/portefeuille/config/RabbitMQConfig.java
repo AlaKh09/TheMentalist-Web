@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Même contrat que commande-service : TopicExchange durable "foodexpress.events", messages JSON.
- * Portefeuille consomme livraison.terminee et utilisateur.inscrit.
+ * Portefeuille consomme livraison.terminee et utilisateur.valide.
  */
 @Configuration
 @ConditionalOnProperty(name = "portefeuille.rabbitmq.enabled", havingValue = "true")
@@ -22,7 +22,7 @@ public class RabbitMQConfig {
     public static final String EXCHANGE = "foodexpress.events";
 
     public static final String RK_LIVRAISON_TERMINEE = "livraison.terminee";
-    public static final String RK_UTILISATEUR_INSCRIT = "utilisateur.inscrit";
+    public static final String RK_UTILISATEUR_VALIDE = "utilisateur.valide";
 
     public static final String QUEUE_LIVRAISON = "portefeuille.livraison.queue";
     public static final String QUEUE_UTILISATEUR = "portefeuille.utilisateur.queue";
@@ -48,8 +48,8 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Binding utilisateurInscritBinding(Queue portefeuilleUtilisateurQueue, TopicExchange foodexpressExchange) {
-        return BindingBuilder.bind(portefeuilleUtilisateurQueue).to(foodexpressExchange).with(RK_UTILISATEUR_INSCRIT);
+    public Binding utilisateurValideBinding(Queue portefeuilleUtilisateurQueue, TopicExchange foodexpressExchange) {
+        return BindingBuilder.bind(portefeuilleUtilisateurQueue).to(foodexpressExchange).with(RK_UTILISATEUR_VALIDE);
     }
 
     /** JSON via Jackson 3 (Spring AMQP 4), utilisé automatiquement par les @RabbitListener. */

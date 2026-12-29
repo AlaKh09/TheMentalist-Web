@@ -11,6 +11,7 @@ public class Livreur {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
     private Long clientid;
 
     @Enumerated(EnumType.STRING)

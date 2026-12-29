@@ -180,6 +180,7 @@ public class LivraisonService {
                 ? Math.round(total.doubleValue() * 0.05 * 1000) / 1000.0
                 : null;
         livraison.setStatut(StatutLivraison.LIVREE);
+        eventPublisher.publishEvent(new com.example.livraison.config.SuiviSocket.Changement(livraison.getCommandeId(), true));
         livraison.setDateLivraison(LocalDateTime.now());
 
         Livreur livreur = livraison.getLivreur();
@@ -310,6 +311,7 @@ public class LivraisonService {
     /** Commande annulée : la livraison est annulée et le livreur libéré, sans gain. */
     private Livraison abandonner(Livraison livraison) {
         livraison.setStatut(StatutLivraison.ANNULEE);
+        eventPublisher.publishEvent(new com.example.livraison.config.SuiviSocket.Changement(livraison.getCommandeId(), true));
         Livreur livreur = livraison.getLivreur();
         livreur.setDisponible(true);
         livreurRepository.save(livreur);
@@ -348,8 +350,7 @@ public class LivraisonService {
         portefeuilleClient.caisses(cle).forEach(c -> caisses.put(((Number) c.get("livreurId")).longValue(), c));
         java.util.function.ToDoubleFunction<Livreur> especes = l -> caisses.containsKey(l.getId())
                 ? ((Number) caisses.get(l.getId()).get("especes")).doubleValue() : 0.0;
-        livreurRepository.findAll().stream()
-                .filter(Livreur::isDisponible)
+        livreurRepository.findByDisponibleTrueAndClientidIsNotNullOrderByIdAsc().stream()
                 .filter(l -> !caisses.containsKey(l.getId()) || !Boolean.TRUE.equals(caisses.get(l.getId()).get("bloque")))
                 .min(java.util.Comparator.comparingDouble(especes).thenComparing(Livreur::getId))
                 .ifPresent(livreur -> {

@@ -6,7 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "user-service", url = "${foodexpress.user.url}")
+@FeignClient(name = "user-service")
 public interface UserClient {
 
     @GetMapping("/api/User/afficheruser/{id}")
@@ -18,4 +18,8 @@ public interface UserClient {
     UserResponse getCurrentUser(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     );
+
+    @GetMapping("/interne/contact/{id}")
+    java.util.Map<String,Object> contact(@org.springframework.web.bind.annotation.PathVariable("id") Long id,
+                                         @RequestHeader("X-Cle-Interne") String cle);
 }

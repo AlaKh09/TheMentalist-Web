@@ -64,7 +64,12 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(requests -> requests
+                        // Seule la chaîne dédiée à Prometheus peut ouvrir cette route.
+                        .requestMatchers("/actuator/prometheus", "/actuator/prometheus/**").denyAll()
                         .requestMatchers("/interne/**").permitAll()
+                        .requestMatchers("/ws/suivi").permitAll()
+                        .requestMatchers("/api/livraisons/commande/*/position").hasAnyRole("CLIENT", "LIVREUR")
+                        .requestMatchers("/api/livraisons/commande/*/messages").hasAnyRole("CLIENT", "LIVREUR")
                         .requestMatchers("/api/livraisons/suivi/*").authenticated()
                         .requestMatchers("/api/livreurs/me/photo").hasRole("LIVREUR")
 

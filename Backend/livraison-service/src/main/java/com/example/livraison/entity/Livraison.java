@@ -34,6 +34,13 @@ public class Livraison {
     private LocalDateTime dateAffectation;
     private LocalDateTime dateLivraison;
 
+    // Données privées du trajet, jamais incluses dans les réponses de livraison.
+    @Column(columnDefinition = "text")
+    private String suiviPrive;
+
+    public String lireSuivi() { return suiviPrive; }
+    public void enregistrerSuivi(String suivi) { this.suiviPrive = suivi; }
+
     public Livraison() {
     }
 
@@ -74,6 +81,7 @@ public class Livraison {
 
     public void setStatut(StatutLivraison statut) {
         this.statut = statut;
+        if (statut == StatutLivraison.LIVREE || statut == StatutLivraison.ANNULEE) suiviPrive = null;
     }
 
     public LocalDateTime getDateCreation() {

@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import com.example.livraison.service.LivraisonService;
 
+@io.swagger.v3.oas.annotations.Hidden
 @RestController
 public class AssignationInterneController {
     private final LivraisonService service;
@@ -18,7 +19,7 @@ public class AssignationInterneController {
     }
 
     @GetMapping("/interne/livraisons/{commandeId}/livreur")
-    public java.util.Map<String, Object> livreur(@PathVariable("commandeId") Long commandeId,
+    public java.util.Map<String, Object> livreur(@PathVariable("commandeId") @jakarta.validation.constraints.Positive Long commandeId,
             @RequestHeader("X-Cle-Interne") String recue) {
         if (!cle.equals(recue)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         Long id = service.utilisateurLivreur(commandeId);
@@ -26,14 +27,8 @@ public class AssignationInterneController {
     }
 
     @PostMapping("/interne/livraisons/{commandeId}/abandon")
-    public void abandonner(@PathVariable("commandeId") Long commandeId, @RequestHeader("X-Cle-Interne") String recue) {
+    public void abandonner(@PathVariable("commandeId") @jakarta.validation.constraints.Positive Long commandeId, @RequestHeader("X-Cle-Interne") String recue) {
         if (!cle.equals(recue)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         service.abandonnerPourCommande(commandeId);
-    }
-
-    @PostMapping("/interne/livraisons/{commandeId}/auto")
-    public void assigner(@PathVariable("commandeId") Long commandeId, @RequestHeader("X-Cle-Interne") String recue) {
-        if (!cle.equals(recue)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        service.assignerAutomatiquement(commandeId, cle);
     }
 }

@@ -42,6 +42,8 @@ export interface RestaurantResponse {
   nom: string;
   email: string;
   adresse: string;
+  latitude: number | null;
+  longitude: number | null;
   telephone: string;
   statut: StatutRestaurant;
   description: string | null;
@@ -54,6 +56,8 @@ export interface RestaurantRequest {
   nom: string;
   email: string;
   adresse: string;
+  latitude: number | null;
+  longitude: number | null;
   telephone: string;
   /** Pris en compte uniquement pour un ADMIN */
   statut?: StatutRestaurant | null;

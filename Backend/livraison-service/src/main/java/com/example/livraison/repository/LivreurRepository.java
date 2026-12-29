@@ -12,4 +12,7 @@ public interface LivreurRepository extends JpaRepository<Livreur, Long> {
     Optional<Livreur> findFirstByDisponibleTrueOrderByIdAsc();
 
     Optional<Livreur> findByClientid(Long clientid);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    java.util.List<Livreur> findByDisponibleTrueAndClientidIsNotNullOrderByIdAsc();
 }

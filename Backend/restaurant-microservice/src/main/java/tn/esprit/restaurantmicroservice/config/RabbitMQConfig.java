@@ -29,7 +29,7 @@ public class RabbitMQConfig {
     @Value("${foodexpress.rabbitmq.routing-key.produit-updated:produit.updated}")
     private String produitUpdatedKey;
 
-    @Value("${foodexpress.rabbitmq.routing-key.commande-created:commande.created}")
+    @Value("${foodexpress.rabbitmq.routing-key.commande-created:commande.creee}")
     private String commandeCreatedKey;
 
     @Bean
