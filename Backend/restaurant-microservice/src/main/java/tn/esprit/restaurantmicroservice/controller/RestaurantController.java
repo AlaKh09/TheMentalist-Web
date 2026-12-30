@@ -164,7 +164,7 @@ public class RestaurantController {
             @PathVariable Long id,
             @PathVariable Long livraisonId
     ) {
-        return livraisonClient.getLivraisonById(livraisonId);
+        return livraisonClient.getLivraisonById(livraisonId, id);
     }
 
     @PostMapping("/{id}/commandes/{commandeId}/livraisons")

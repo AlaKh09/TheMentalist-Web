@@ -1,5 +1,6 @@
 package tn.esprit.restaurantmicroservice.exception;
 
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,6 +15,16 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(FeignException.class)
+    public ProblemDetail handleRemote(FeignException ex) {
+        HttpStatus status = switch (ex.status()) {
+            case 400, 401, 403, 404, 409, 422, 429 -> HttpStatus.valueOf(ex.status());
+            case -1, 503 -> HttpStatus.SERVICE_UNAVAILABLE;
+            default -> HttpStatus.BAD_GATEWAY;
+        };
+        return problem(status, status.getReasonPhrase(), "La requête au service distant a échoué.");
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(ResourceNotFoundException ex) {

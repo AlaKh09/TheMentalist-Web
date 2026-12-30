@@ -64,19 +64,28 @@ public class LivraisonService {
                 .toList();
     }
 
+    public Livraison getForRestaurant(Long id, Long restaurantId, String authorization) {
+        Livraison livraison = findDelivery(id);
+        // Commande vérifie le propriétaire du restaurant avec le JWT de l'appelant.
+        var commande = commandeClient.getDetails(livraison.getCommandeId(), authorization);
+        if (commande == null || !(commande.get("restaurantId") instanceof Number actual)
+                || actual.longValue() != restaurantId.longValue()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Livraison introuvable pour ce restaurant");
+        }
+        return livraison;
+    }
+
     // GET BY ID
     public Livraison getLivraisonById(Long id, String authorization) {
 
-        Livraison livraison = livraisonRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Delivery not found: " + id
-                        ));
-
+        Livraison livraison = findDelivery(id);
         verifierProprietaire(livraison, authorization);
-
         return livraison;
+    }
+
+    private Livraison findDelivery(Long id) {
+        return livraisonRepository.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Delivery not found: " + id));
     }
 
     // Affectation automatique (premier livreur disponible)

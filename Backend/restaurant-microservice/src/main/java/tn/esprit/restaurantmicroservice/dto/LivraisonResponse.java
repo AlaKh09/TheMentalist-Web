@@ -1,13 +1,13 @@
 package tn.esprit.restaurantmicroservice.dto;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 public record LivraisonResponse(
         Long id,
         Long commandeId,
         String statut,
-        Instant dateAffectation,
-        Instant dateLivraison,
+        LocalDateTime dateAffectation,
+        LocalDateTime dateLivraison,
         LivreurSummary livreur
 ) {
     public record LivreurSummary(

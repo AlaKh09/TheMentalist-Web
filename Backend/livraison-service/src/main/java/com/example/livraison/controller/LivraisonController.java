@@ -49,6 +49,15 @@ public class LivraisonController {
                         livraisonService.getLivraisonById(id, authorization)));
     }
 
+    @Operation(summary = "Consulter la livraison d’un restaurant", description = "ADMIN ou RESTAURATEUR propriétaire")
+    @GetMapping("/{id}/restaurant/{restaurantId}")
+    public LivraisonResponse getForRestaurant(
+            @PathVariable @Positive Long id,
+            @PathVariable @Positive Long restaurantId,
+            @Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        return LivraisonResponse.from(livraisonService.getForRestaurant(id, restaurantId, authorization));
+    }
+
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Affecter un livreur à une commande", description = "Accès — ADMIN")
     @ApiResponse(responseCode = "201", description = "Création réussie", useReturnTypeSchema = true)

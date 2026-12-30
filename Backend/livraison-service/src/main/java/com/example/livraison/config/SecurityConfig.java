@@ -109,6 +109,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/livraisons")
                         .hasAnyRole("ADMIN", "LIVREUR")
 
+                        .requestMatchers(HttpMethod.GET, "/api/livraisons/*/restaurant/*")
+                        .hasAnyRole("ADMIN", "RESTAURATEUR")
+
                         .requestMatchers(HttpMethod.GET, "/api/livraisons/**")
                         .hasAnyRole("ADMIN", "LIVREUR")
 

@@ -19,8 +19,9 @@ public interface LivraisonClient {
     @GetMapping
     List<LivraisonResponse> getAllLivraisons();
 
-    @GetMapping("/{id}")
-    LivraisonResponse getLivraisonById(@PathVariable("id") Long id);
+    @GetMapping("/{id}/restaurant/{restaurantId}")
+    LivraisonResponse getLivraisonById(@PathVariable("id") Long id,
+                                       @PathVariable("restaurantId") Long restaurantId);
 
     @PostMapping("/commande/{commandeId}")
     LivraisonResponse creerLivraisonPourCommande(@PathVariable("commandeId") Long commandeId);

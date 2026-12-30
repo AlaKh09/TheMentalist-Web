@@ -45,6 +45,30 @@ class LivraisonWorkflowTests {
             new LivraisonService(deliveries, drivers, events, orders, users);
 
     @Test
+    void restaurantLookupChecksOrderWithCallerToken() {
+        Livraison delivery = new Livraison();
+        delivery.setCommandeId(30017L);
+        when(deliveries.findById(26L)).thenReturn(Optional.of(delivery));
+        when(orders.getDetails(30017L, "Bearer owner")).thenReturn(java.util.Map.of("restaurantId", 3));
+
+        assertSame(delivery, service.getForRestaurant(26L, 3L, "Bearer owner"));
+        verify(orders).getDetails(30017L, "Bearer owner");
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void restaurantLookupRejectsMismatchedRestaurantEvenForAdmin() {
+        Livraison delivery = new Livraison();
+        delivery.setCommandeId(30017L);
+        when(deliveries.findById(26L)).thenReturn(Optional.of(delivery));
+        when(orders.getDetails(30017L, "Bearer admin")).thenReturn(java.util.Map.of("restaurantId", 3));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.getForRestaurant(26L, 1L, "Bearer admin"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @Test
     void assignmentReservesDriverAndPublishesEvent() {
 
         Livreur driver = new Livreur();
