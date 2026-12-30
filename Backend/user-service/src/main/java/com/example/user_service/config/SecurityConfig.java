@@ -40,6 +40,7 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/interne/**").permitAll()
+                        .requestMatchers("/actuator/prometheus").denyAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/v3/api-docs",

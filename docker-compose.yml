@@ -226,9 +226,14 @@ services:
     build: ./Backend/user-service
     container_name: user-service
     restart: on-failure
+    volumes:
+      - user_scrape:/run/user:ro
+
     ports:
       - "8081:8081"
     depends_on:
+      monitoring-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
       mysql:
@@ -256,6 +261,7 @@ services:
       # keycloak.server-url / keycloak.admin-client-secret (application.properties)
       KEYCLOAK_SERVERURL: http://keycloak:8080
       KEYCLOAK_ADMIN_CLIENT_SECRET: user-service-secret
+      USER_MONITORING_PASSWORDFILE: /run/user/password
 
   restaurant-microservice:
     build: ./Backend/restaurant-microservice
@@ -290,9 +296,13 @@ services:
     build: ./Backend/commande-service
     container_name: commande-service
     restart: on-failure
+    volumes:
+      - commande_scrape:/run/commande:ro
     ports:
       - "8083:8083"
     depends_on:
+      monitoring-init:
+        condition: service_completed_successfully
       sqlserver-init:
         condition: service_completed_successfully
       rabbitmq:
@@ -314,6 +324,7 @@ services:
       SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: "FoodExpress@2026"
       FOODEXPRESS_VERIFIER_PRODUITS: "true"
+      COMMANDE_MONITORING_PASSWORDFILE: /run/commande/password
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   paiement-service:
@@ -356,11 +367,13 @@ services:
       - livraison_scrape:/scrape
       - paiement_scrape:/paiement
       - livraison_grafana_secret:/admin
+      - user_scrape:/user
+      - commande_scrape:/commande
     command:
       - sh
       - -ec
       - |
-        for dir in /scrape /paiement /admin; do
+        for dir in /scrape /paiement /user /commande /admin; do
           if [ ! -s "$$dir/password" ]; then
             head -c 36 /dev/urandom | base64 > "$$dir/tmp"
             chmod 444 "$$dir/tmp"
@@ -385,6 +398,8 @@ services:
       - livraison_scrape:/run/scrape:ro
       - paiement_scrape:/run/paiement:ro
       - livraison_prometheus_data:/prometheus
+      - user_scrape:/run/user:ro
+      - commande_scrape:/run/commande:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
       interval: 10s
@@ -498,6 +513,8 @@ services:
 volumes:
   livraison_scrape:
   paiement_scrape:
+  user_scrape:
+  commande_scrape:
   livraison_grafana_secret:
   livraison_prometheus_data:
   livraison_grafana_data:

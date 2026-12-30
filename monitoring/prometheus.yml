@@ -16,3 +16,18 @@ scrape_configs:
       password_file: /run/paiement/password
     static_configs:
       - targets: ["paiement-service:8084"]
+  - job_name: user
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: /run/user/password
+    static_configs:
+      - targets: [ "user-service:8081" ]
+
+  - job_name: commande
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: /run/commande/password
+    static_configs:
+      - targets: [ "commande-service:8083" ]

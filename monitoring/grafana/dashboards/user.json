@@ -1,0 +1,975 @@
+{
+  "uid": "foodexpress-user",
+  "title": "FoodExpress · User",
+  "tags": [
+    "FoodExpress",
+    "User"
+  ],
+  "schemaVersion": 39,
+  "version": 2,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "État du service",
+      "description": "État du service · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "HORS LIGNE"
+                },
+                "1": {
+                  "text": "EN LIGNE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"user\"}",
+          "legendFormat": "État",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total utilisateurs",
+      "description": "Tous les comptes en base, y compris les demandes en attente ou refusées.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_comptes{job=\"user\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "Total utilisateurs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Clients",
+      "description": "Comptes avec ce rôle, hors demandes en attente ou refusées.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_utilisateurs{job=\"user\",role=\"CLIENT\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "Clients",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Livreurs",
+      "description": "Comptes avec ce rôle, hors demandes en attente ou refusées.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_utilisateurs{job=\"user\",role=\"LIVREUR\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "Livreurs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Restaurateurs",
+      "description": "Comptes avec ce rôle, hors demandes en attente ou refusées.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_utilisateurs{job=\"user\",role=\"RESTAURATEUR\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "Restaurateurs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "En attente",
+      "description": "Demandes de compte à valider.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_demandes_attente{job=\"user\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "En attente",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Administrateurs",
+      "description": "Comptes avec ce rôle, hors demandes en attente ou refusées.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "user_utilisateurs{job=\"user\",role=\"ADMIN\"} and on(job,instance) (time() - user_snapshot_timestamp_seconds{job=\"user\"} < 50) and on(job,instance) (up{job=\"user\"} == 1)",
+          "legendFormat": "Administrateurs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Requêtes API par minute",
+      "description": "Requêtes API par minute · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 60",
+          "legendFormat": "Requêtes/min",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Temps de réponse API",
+      "description": "Temps de réponse API · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) / sum(rate(http_server_requests_seconds_count{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 1000",
+          "legendFormat": "Moyenne",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m]))) * 1000",
+          "legendFormat": "P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Erreurs HTTP par minute",
+      "description": "Erreurs HTTP par minute · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"4..\"}[2m])) or (0 * sum(up{job=\"user\"} == 1))) * 60",
+          "legendFormat": "4xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"user\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"5..\"}[2m])) or (0 * sum(up{job=\"user\"} == 1))) * 60",
+          "legendFormat": "5xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Mémoire JVM",
+      "description": "Mémoire JVM · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"user\",area=\"heap\"})",
+          "legendFormat": "Heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_used_bytes{job=\"user\",area=\"nonheap\"})",
+          "legendFormat": "Hors heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "CPU du service",
+      "description": "CPU du service · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_cpu_usage{job=\"user\"}",
+          "legendFormat": "CPU du service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Mémoire heap",
+      "description": "Mémoire heap · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"user\",area=\"heap\"})",
+          "legendFormat": "Mémoire heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Threads JVM",
+      "description": "Threads JVM · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jvm_threads_live_threads{job=\"user\"}",
+          "legendFormat": "Threads JVM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Connexions BDD actives",
+      "description": "Connexions BDD actives · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active{job=\"user\"}",
+          "legendFormat": "Connexions BDD actives",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Temps de fonctionnement",
+      "description": "Temps de fonctionnement · User",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "s",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_uptime_seconds{job=\"user\"}",
+          "legendFormat": "Temps de fonctionnement",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Livraison",
+      "url": "/d/foodexpress-livraison",
+      "type": "link"
+    },
+    {
+      "title": "Paiement",
+      "url": "/d/foodexpress-paiement",
+      "type": "link"
+    },
+    {
+      "type": "link",
+      "title": "Commande",
+      "url": "/d/foodexpress-commande"
+    }
+  ],
+  "id": null
+}

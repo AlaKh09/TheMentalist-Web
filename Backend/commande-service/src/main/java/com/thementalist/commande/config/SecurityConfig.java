@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/interne/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/commandes/reductions/*").authenticated()
                         .requestMatchers("/api/commandes/aide/**").hasAnyRole(CLIENT, ADMIN)
+                        .requestMatchers("/actuator/prometheus").denyAll()
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/info",
@@ -75,6 +76,7 @@ public class SecurityConfig {
 
                         .anyRequest().hasAnyRole(CLIENT, RESTAURATEUR, LIVREUR, ADMIN)
                 )
+
 
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter()))

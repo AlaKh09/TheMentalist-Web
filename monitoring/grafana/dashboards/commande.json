@@ -1,0 +1,975 @@
+{
+  "uid": "foodexpress-commande",
+  "title": "FoodExpress · Commande",
+  "tags": [
+    "FoodExpress",
+    "Commande"
+  ],
+  "schemaVersion": 39,
+  "version": 2,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "État du service",
+      "description": "État du service · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "HORS LIGNE"
+                },
+                "1": {
+                  "text": "EN LIGNE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"commande\"}",
+          "legendFormat": "État",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total commandes",
+      "description": "Toutes les commandes, annulations comprises.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(job,instance) (commande_commandes{job=\"commande\"}) and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "Total commandes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Créées",
+      "description": "Commandes au statut CREEE.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "commande_commandes{job=\"commande\",statut=\"CREEE\"} and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "Créées",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Confirmées",
+      "description": "Commandes au statut CONFIRMEE.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "commande_commandes{job=\"commande\",statut=\"CONFIRMEE\"} and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "Confirmées",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "En livraison",
+      "description": "Commandes au statut EN_LIVRAISON.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "commande_commandes{job=\"commande\",statut=\"EN_LIVRAISON\"} and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "En livraison",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Livrées",
+      "description": "Commandes au statut LIVREE.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "commande_commandes{job=\"commande\",statut=\"LIVREE\"} and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "Livrées",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Annulées",
+      "description": "Commandes au statut ANNULEE.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "commande_commandes{job=\"commande\",statut=\"ANNULEE\"} and on(job,instance) (time() - commande_snapshot_timestamp_seconds{job=\"commande\"} < 50) and on(job,instance) (up{job=\"commande\"} == 1)",
+          "legendFormat": "Annulées",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Requêtes API par minute",
+      "description": "Requêtes API par minute · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 60",
+          "legendFormat": "Requêtes/min",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Temps de réponse API",
+      "description": "Temps de réponse API · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) / sum(rate(http_server_requests_seconds_count{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m])) * 1000",
+          "legendFormat": "Moyenne",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\"}[2m]))) * 1000",
+          "legendFormat": "P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Erreurs HTTP par minute",
+      "description": "Erreurs HTTP par minute · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"4..\"}[2m])) or (0 * sum(up{job=\"commande\"} == 1))) * 60",
+          "legendFormat": "4xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"commande\",uri!~\"/actuator.*|/v3/.*|/swagger.*\",status=~\"5..\"}[2m])) or (0 * sum(up{job=\"commande\"} == 1))) * 60",
+          "legendFormat": "5xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Mémoire JVM",
+      "description": "Mémoire JVM · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"commande\",area=\"heap\"})",
+          "legendFormat": "Heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_used_bytes{job=\"commande\",area=\"nonheap\"})",
+          "legendFormat": "Hors heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "CPU du service",
+      "description": "CPU du service · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_cpu_usage{job=\"commande\"}",
+          "legendFormat": "CPU du service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Mémoire heap",
+      "description": "Mémoire heap · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "unit": "bytes",
+          "decimals": 1,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"commande\",area=\"heap\"})",
+          "legendFormat": "Mémoire heap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Threads JVM",
+      "description": "Threads JVM · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jvm_threads_live_threads{job=\"commande\"}",
+          "legendFormat": "Threads JVM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Connexions BDD actives",
+      "description": "Connexions BDD actives · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 20,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active{job=\"commande\"}",
+          "legendFormat": "Connexions BDD actives",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Temps de fonctionnement",
+      "description": "Temps de fonctionnement · Commande",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "livraison-prom"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "s",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_uptime_seconds{job=\"commande\"}",
+          "legendFormat": "Temps de fonctionnement",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "livraison-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Livraison",
+      "url": "/d/foodexpress-livraison",
+      "type": "link"
+    },
+    {
+      "title": "Paiement",
+      "url": "/d/foodexpress-paiement",
+      "type": "link"
+    },
+    {
+      "type": "link",
+      "title": "User",
+      "url": "/d/foodexpress-user"
+    }
+  ],
+  "id": null
+}
